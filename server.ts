@@ -21,6 +21,7 @@ import {
   find_generated_variant,
   forget,
   forget_batch_space,
+  get_or_compute_batch_cached,
   hydrate_student_state,
   list_batch_events,
   list_memories,
@@ -38,6 +39,8 @@ import {
   createSessionCookieToken,
   getAccountById,
   getStudentNameByCode,
+  isBearerAllowed,
+  isDemoModeEnabled,
   requireAuth,
   requireTeacher,
   resolveSessionSecret,
@@ -47,6 +50,8 @@ import {
 import {
   diagnoseAttempt,
   generateClassPlan,
+  getGeminiHealth,
+  runGeminiStartupSelfTest,
   selectPracticeQuestion,
 } from "./src/server/tutor.ts";
 
@@ -76,6 +81,35 @@ function buildCookieOptions() {
   };
 }
 
+interface DemoJobStatus {
+  id: string;
+  action: "seed" | "reset";
+  status: "idle" | "running" | "done" | "error";
+  completedSteps: number;
+  totalSteps: number;
+  percent: number;
+  currentStepLabel: string;
+  message: string;
+  error?: string;
+  updatedAt: string;
+}
+
+const demoJobState: DemoJobStatus = {
+  id: "none",
+  action: "seed",
+  status: "idle",
+  completedSteps: 0,
+  totalSteps: 0,
+  percent: 0,
+  currentStepLabel: "",
+  message: "",
+  updatedAt: new Date().toISOString(),
+};
+
+function updateDemoJob(patch: Partial<DemoJobStatus>) {
+  Object.assign(demoJobState, patch, { updatedAt: new Date().toISOString() });
+}
+
 export async function createAppServer() {
   const app = express();
   app.set("trust proxy", 1);
@@ -84,11 +118,16 @@ export async function createAppServer() {
 
   // Health endpoint for Render / Railway
   app.get("/api/health", (_req: Request, res: Response) => {
+    const gem = getGeminiHealth();
     res.json({
       ok: true,
       env: process.env.NODE_ENV || "development",
       geniffyConfigured: Boolean(process.env.GENIFFY_API_KEY?.trim()),
-      geminiConfigured: Boolean(process.env.GEMINI_API_KEY?.trim()),
+      geminiConfigured: gem.configured,
+      geminiOk: gem.ok,
+      geminiModel: gem.model,
+      demoMode: isDemoModeEnabled(),
+      allowBearer: isBearerAllowed(),
     });
   });
 
@@ -118,7 +157,11 @@ export async function createAppServer() {
 
     const token = createSessionCookieToken(account);
     res.cookie(SESSION_COOKIE_NAME, token, buildCookieOptions());
-    res.json({ user: account, sessionToken: token });
+    res.json(
+      isBearerAllowed()
+        ? { user: account, sessionToken: token }
+        : { user: account },
+    );
   });
 
   app.post("/api/auth/logout", (_req: Request, res: Response) => {
@@ -132,7 +175,7 @@ export async function createAppServer() {
   });
 
   app.get("/api/auth/me", requireAuth, (req: AuthedRequest, res: Response) => {
-    res.json({ user: req.user });
+    res.json({ user: req.user, demoMode: isDemoModeEnabled() });
   });
 
   // Catalog endpoint
@@ -358,6 +401,7 @@ export async function createAppServer() {
 
         res.json({
           correct: diagnosis.correct,
+          correctOptionId: question.correctOptionId,
           misconceptionId: diagnosis.misconceptionId,
           misconceptionLabel: diagnosis.misconceptionLabel,
           feedbackText: diagnosis.feedbackText,
@@ -388,7 +432,7 @@ export async function createAppServer() {
       try {
         const [contextResult, listed, hydrated] = await Promise.all([
           context_for(user.id, q),
-          list_memories(user.id, 100),
+          list_memories(user.id),
           hydrate_student_state(user.id),
         ]);
 
@@ -575,22 +619,24 @@ export async function createAppServer() {
     requireTeacher,
     async (req: AuthedRequest, res: Response) => {
       const lang = parseLanguage(req.query?.lang);
-      const batchCode =
-        typeof req.query?.batchCode === "string" && req.query.batchCode.trim()
-          ? req.query.batchCode.trim()
-          : DEFAULT_BATCH_CODE;
+      const batchCode = req.user!.batchCode || DEFAULT_BATCH_CODE;
 
       try {
-        const [{ events, clusters }, batchSearch] = await Promise.all([
-          computeBatchClusters(batchCode, lang),
-          search_batch(batchCode, "syllabus misconceptions fractions algebra", 6),
-        ]);
+        const [{ events, clusters }, batchSearch] = await get_or_compute_batch_cached(
+          batchCode,
+          `dashboard_${lang}`,
+          () =>
+            Promise.all([
+              computeBatchClusters(batchCode, lang),
+              search_batch(batchCode, "syllabus misconceptions fractions algebra", 6),
+            ]),
+        );
 
         const activeStudentsSet = new Set(events.map((e) => e.studentCode));
 
         res.json({
           batchCode,
-          batchName: DEFAULT_BATCH_NAME,
+          batchName: req.user!.batchName || DEFAULT_BATCH_NAME,
           batchSize: DEMO_BATCH_SIZE,
           activeDemoStudents: activeStudentsSet.size,
           totalEvents: events.length,
@@ -610,13 +656,14 @@ export async function createAppServer() {
     requireTeacher,
     async (req: AuthedRequest, res: Response) => {
       const lang = parseLanguage(req.body?.lang);
-      const batchCode =
-        typeof req.body?.batchCode === "string" && req.body.batchCode.trim()
-          ? req.body.batchCode.trim()
-          : DEFAULT_BATCH_CODE;
+      const batchCode = req.user!.batchCode || DEFAULT_BATCH_CODE;
 
       try {
-        const { clusters } = await computeBatchClusters(batchCode, lang);
+        const { clusters } = await get_or_compute_batch_cached(
+          batchCode,
+          `clusters_${lang}`,
+          () => computeBatchClusters(batchCode, lang),
+        );
         const plan = await generateClassPlan({
           batchCode,
           clusters: clusters.map((c) => ({
@@ -640,10 +687,7 @@ export async function createAppServer() {
     requireAuth,
     requireTeacher,
     async (req: AuthedRequest, res: Response) => {
-      const batchCode =
-        typeof req.body?.batchCode === "string" && req.body.batchCode.trim()
-          ? req.body.batchCode.trim()
-          : DEFAULT_BATCH_CODE;
+      const batchCode = req.user!.batchCode || DEFAULT_BATCH_CODE;
       const filename =
         typeof req.body?.filename === "string" && req.body.filename.trim()
           ? req.body.filename.trim()
@@ -692,200 +736,329 @@ export async function createAppServer() {
     },
   );
 
-  // Demo helper endpoints (/demo) — executes real Geniffy calls on demo accounts
+  // Demo helper endpoints (/demo) — guarded by DEMO_MODE + Teacher role + background job
+  app.get(
+    "/api/demo/status",
+    requireAuth,
+    requireTeacher,
+    (_req: AuthedRequest, res: Response) => {
+      res.json({
+        demoMode: isDemoModeEnabled(),
+        job: demoJobState,
+      });
+    },
+  );
+
   app.post(
     "/api/demo/seed",
     requireAuth,
-    async (_req: AuthedRequest, res: Response) => {
-      try {
-        // 1) Upload syllabus to batch space
-        const syllabusSource = await add_syllabus(
-          DEFAULT_BATCH_CODE,
-          SYLLABUS_SEED_TEXT,
-          "madhyamik_2027_batch_a_syllabus.txt",
-          "Madhyamik 2027 Batch A Syllabus",
-        );
+    requireTeacher,
+    (req: AuthedRequest, res: Response) => {
+      if (!isDemoModeEnabled()) {
+        res.status(403).json({
+          error: "Demo seeding is disabled in production unless DEMO_MODE=true.",
+        });
+        return;
+      }
+      if (demoJobState.status === "running") {
+        res.status(202).json({ accepted: true, job: demoJobState });
+        return;
+      }
 
-        // 2) Seed realistic demo attempts across all 10 demo students (open, improving, mastered)
-        const seededAttempts = [
-          {
-            id: "student_aarav",
-            code: "STU-01",
-            qId: "q_frac_add_1",
-            ans: "2/5",
-            reason: "I added the tops and the bottoms",
-            correct: false,
-            miscId: "frac_add_denominators",
-          },
-          {
-            id: "student_diya",
-            code: "STU-02",
-            qId: "q_frac_add_1",
-            ans: "2/5",
-            reason: "1+1 is 2 and 2+3 is 5",
-            correct: false,
-            miscId: "frac_add_denominators",
-          },
-          {
-            id: "student_kabya",
-            code: "STU-03",
-            qId: "q_alg_identity_1",
-            ans: "x² + 9",
-            reason: "Squared x and squared 3 separately",
-            correct: false,
-            miscId: "alg_drop_2ab",
-          },
-          {
-            id: "student_riya",
-            code: "STU-04",
-            qId: "q_frac_add_2",
-            ans: "3/7",
-            reason: "Added numerators 1+2 and denominators 4+3",
-            correct: false,
-            miscId: "frac_add_denominators",
-          },
-          {
-            id: "student_riya",
-            code: "STU-04",
-            qId: "q_frac_add_3",
-            ans: "9/10",
-            reason: "Found common denominator 10 first: 4/10 + 5/10",
-            correct: true,
-            miscId: "frac_add_denominators",
-          },
-          {
-            id: "student_sourav",
-            code: "STU-05",
-            qId: "q_phys_motion_1",
-            ans: "25 km/h",
-            reason: "Average of 20 and 30 is 25",
-            correct: false,
-            miscId: "phys_avg_speed_mean",
-          },
-          {
-            id: "student_anisha",
-            code: "STU-06",
-            qId: "q_chem_ph_1",
-            ans: "Solution Y (pH 5)",
-            reason: "Higher pH number means stronger acid",
-            correct: false,
-            miscId: "chem_higher_ph_acid",
-          },
-          {
-            id: "student_ritam",
-            code: "STU-07",
-            qId: "q_frac_add_1",
-            ans: "2/5",
-            reason: "Added top and bottom numbers directly",
-            correct: false,
-            miscId: "frac_add_denominators",
-          },
-          {
-            id: "student_ritam",
-            code: "STU-07",
-            qId: "q_frac_add_2",
-            ans: "11/12",
-            reason: "Used LCM 12: 3/12 + 8/12 = 11/12",
-            correct: true,
-            miscId: "frac_add_denominators",
-          },
-          {
-            id: "student_ritam",
-            code: "STU-07",
-            qId: "q_frac_add_3",
-            ans: "9/10",
-            reason: "Used common denominator 10: 4/10 + 5/10",
-            correct: true,
-            miscId: "frac_add_denominators",
-          },
-          {
-            id: "student_tania",
-            code: "STU-08",
-            qId: "q_alg_identity_2",
-            ans: "a² + 25",
-            reason: "Applied square to each term inside brackets",
-            correct: false,
-            miscId: "alg_drop_2ab",
-          },
-          {
-            id: "student_neel",
-            code: "STU-09",
-            qId: "q_phys_acc_1",
-            ans: "Zero",
-            reason: "Velocity is zero at the top so acceleration is zero",
-            correct: false,
-            miscId: "phys_zero_vel_zero_acc",
-          },
-          {
-            id: "student_neel",
-            code: "STU-09",
-            qId: "q_phys_acc_2",
-            ans: "10 m/s² downward",
-            reason: "Gravity keeps pulling downward even at peak height",
-            correct: true,
-            miscId: "phys_zero_vel_zero_acc",
-          },
-          {
-            id: "student_megha",
-            code: "STU-10",
-            qId: "q_alg_sign_1",
-            ans: "x = 12",
-            reason: "Moved -5 to the other side as 7 + 5? Wait, moved 7 - 5? No, kept -5",
-            correct: false,
-            miscId: "alg_transpose_sign",
-          },
-        ];
+      const batchCode = req.user!.batchCode || DEFAULT_BATCH_CODE;
+      const studentAccounts = DEMO_ACCOUNTS.filter((a) => a.role === "student");
 
-        const uniqueSeededIds = new Set<string>();
-        for (const item of seededAttempts) {
-          const q = SEED_QUESTIONS.find((sq) => sq.id === item.qId)!;
-          uniqueSeededIds.add(item.id);
-          await record_student_attempt(item.id, {
-            subject: q.subject,
-            topic: q.topic,
-            questionId: q.id,
-            questionPrompt: q.promptEn,
-            answer: item.ans,
-            reasoning: item.reason,
-            correct: item.correct,
-            misconceptionId: item.miscId,
-            misconceptionLabel: getMisconceptionLabel(item.miscId, "en"),
-            batchCode: DEFAULT_BATCH_CODE,
-            studentCode: item.code,
-            waitForLearn: false,
+      // Keep student_aarav (STU-01) clean so the live demo's "1/2 + 1/3 = 2/5" flow starts fresh
+      const seededAttempts = [
+        {
+          id: "student_diya",
+          code: "STU-02",
+          qId: "q_frac_add_1",
+          ans: "2/5",
+          reason: "Added 1+1 for numerator and 2+3 for denominator",
+          correct: false,
+          miscId: "frac_add_denominators",
+        },
+        {
+          id: "student_kabya",
+          code: "STU-03",
+          qId: "q_alg_identity_1",
+          ans: "x² + 9",
+          reason: "Squared x and squared 3 separately",
+          correct: false,
+          miscId: "alg_drop_2ab",
+        },
+        {
+          id: "student_riya",
+          code: "STU-04",
+          qId: "q_frac_add_2",
+          ans: "3/7",
+          reason: "Added numerators 1+2 and denominators 4+3",
+          correct: false,
+          miscId: "frac_add_denominators",
+        },
+        {
+          id: "student_riya",
+          code: "STU-04",
+          qId: "q_frac_add_3",
+          ans: "9/10",
+          reason: "Found common denominator 10 first: 4/10 + 5/10",
+          correct: true,
+          miscId: "frac_add_denominators",
+        },
+        {
+          id: "student_sourav",
+          code: "STU-05",
+          qId: "q_phys_motion_1",
+          ans: "25 km/h",
+          reason: "Took arithmetic mean of 20 and 30",
+          correct: false,
+          miscId: "phys_avg_speed_mean",
+        },
+        {
+          id: "student_anisha",
+          code: "STU-06",
+          qId: "q_chem_ph_1",
+          ans: "Solution Y (pH 5)",
+          reason: "Assumed higher pH number means stronger acid",
+          correct: false,
+          miscId: "chem_higher_ph_acid",
+        },
+        {
+          id: "student_ritam",
+          code: "STU-07",
+          qId: "q_frac_add_1",
+          ans: "2/5",
+          reason: "Added numerators and denominators directly",
+          correct: false,
+          miscId: "frac_add_denominators",
+        },
+        {
+          id: "student_ritam",
+          code: "STU-07",
+          qId: "q_frac_add_2",
+          ans: "11/12",
+          reason: "Used LCM 12: 3/12 + 8/12 = 11/12",
+          correct: true,
+          miscId: "frac_add_denominators",
+        },
+        {
+          id: "student_ritam",
+          code: "STU-07",
+          qId: "q_frac_add_3",
+          ans: "9/10",
+          reason: "Used common denominator 10: 4/10 + 5/10",
+          correct: true,
+          miscId: "frac_add_denominators",
+        },
+        {
+          id: "student_tania",
+          code: "STU-08",
+          qId: "q_alg_identity_2",
+          ans: "a² + 25",
+          reason: "Squared each term inside brackets without middle term",
+          correct: false,
+          miscId: "alg_drop_2ab",
+        },
+        {
+          id: "student_neel",
+          code: "STU-09",
+          qId: "q_phys_acc_1",
+          ans: "Zero",
+          reason: "Assumed zero velocity at peak means zero acceleration",
+          correct: false,
+          miscId: "phys_zero_vel_zero_acc",
+        },
+        {
+          id: "student_neel",
+          code: "STU-09",
+          qId: "q_phys_acc_2",
+          ans: "10 m/s² downward",
+          reason: "Gravity keeps pulling downward even at peak height",
+          correct: true,
+          miscId: "phys_zero_vel_zero_acc",
+        },
+        {
+          id: "student_megha",
+          code: "STU-10",
+          qId: "q_alg_sign_1",
+          ans: "x = 2",
+          reason: "Moved -5 across equals as -5 instead of +5, getting 2x = 9 - 5",
+          correct: false,
+          miscId: "alg_transpose_sign",
+        },
+      ];
+
+      const totalSteps = studentAccounts.length + 2 + seededAttempts.length;
+      const jobId = `seed_${Date.now()}`;
+      updateDemoJob({
+        id: jobId,
+        action: "seed",
+        status: "running",
+        completedSteps: 0,
+        totalSteps,
+        percent: 2,
+        currentStepLabel: "Clearing demo spaces before idempotent re-seed…",
+        message: "Clearing existing demo data…",
+        error: undefined,
+      });
+
+      void (async () => {
+        try {
+          let done = 0;
+          // 1) Idempotent reset first (students + batch)
+          for (const st of studentAccounts) {
+            await forget(st.id);
+            done++;
+            updateDemoJob({
+              completedSteps: done,
+              percent: Math.round((done / totalSteps) * 100),
+              currentStepLabel: `Cleared ${st.studentCode || st.id}`,
+            });
+          }
+          await forget_batch_space(batchCode);
+          clearServerStreakCache();
+          done++;
+          updateDemoJob({
+            completedSteps: done,
+            percent: Math.round((done / totalSteps) * 100),
+            currentStepLabel: "Cleared batch space",
+          });
+
+          // 2) Upload syllabus
+          await add_syllabus(
+            batchCode,
+            SYLLABUS_SEED_TEXT,
+            "madhyamik_2027_batch_a_syllabus.txt",
+            "Madhyamik 2027 Batch A Syllabus",
+          );
+          done++;
+          updateDemoJob({
+            completedSteps: done,
+            percent: Math.round((done / totalSteps) * 100),
+            currentStepLabel: "Learned batch syllabus",
+          });
+
+          // 3) Seed 9 peer students (leaving Aarav clean)
+          for (const item of seededAttempts) {
+            const q = SEED_QUESTIONS.find((sq) => sq.id === item.qId)!;
+            await record_student_attempt(item.id, {
+              subject: q.subject,
+              topic: q.topic,
+              questionId: q.id,
+              questionPrompt: q.promptEn,
+              answer: item.ans,
+              reasoning: item.reason,
+              correct: item.correct,
+              misconceptionId: item.miscId,
+              misconceptionLabel: getMisconceptionLabel(item.miscId, "en"),
+              batchCode,
+              studentCode: item.code,
+              waitForLearn: false,
+            });
+            done++;
+            updateDemoJob({
+              completedSteps: done,
+              percent: Math.round((done / totalSteps) * 100),
+              currentStepLabel: `Seeded ${item.code} (${q.topic})`,
+            });
+          }
+
+          updateDemoJob({
+            status: "done",
+            completedSteps: totalSteps,
+            percent: 100,
+            currentStepLabel: "Complete",
+            message: "Seeded syllabus and 9 peer students cleanly; Aarav (STU-01) kept clean for live demo.",
+          });
+        } catch (err) {
+          const msg =
+            err instanceof Error ? err.message : "Demo seeding failed.";
+          updateDemoJob({
+            status: "error",
+            error: msg,
+            message: msg,
           });
         }
+      })();
 
-        res.json({
-          seeded: true,
-          syllabusSourceId: syllabusSource.id,
-          studentsSeeded: uniqueSeededIds.size,
-        });
-      } catch (err) {
-        sendMemoryError(res, err);
-      }
+      res.status(202).json({ accepted: true, job: demoJobState });
     },
   );
 
   app.post(
     "/api/demo/reset",
     requireAuth,
-    async (_req: AuthedRequest, res: Response) => {
-      try {
-        const studentAccounts = DEMO_ACCOUNTS.filter(
-          (a) => a.role === "student",
-        );
-        for (const student of studentAccounts) {
-          await forget(student.id);
-        }
-        await forget_batch_space(DEFAULT_BATCH_CODE);
-        clearServerStreakCache();
-        res.json({ reset: true, clearedStudents: studentAccounts.length });
-      } catch (err) {
-        sendMemoryError(res, err);
+    requireTeacher,
+    (req: AuthedRequest, res: Response) => {
+      if (!isDemoModeEnabled()) {
+        res.status(403).json({
+          error: "Demo reset is disabled in production unless DEMO_MODE=true.",
+        });
+        return;
       }
+      if (demoJobState.status === "running") {
+        res.status(202).json({ accepted: true, job: demoJobState });
+        return;
+      }
+
+      const batchCode = req.user!.batchCode || DEFAULT_BATCH_CODE;
+      const studentAccounts = DEMO_ACCOUNTS.filter((a) => a.role === "student");
+      const totalSteps = studentAccounts.length + 1;
+      const jobId = `reset_${Date.now()}`;
+
+      updateDemoJob({
+        id: jobId,
+        action: "reset",
+        status: "running",
+        completedSteps: 0,
+        totalSteps,
+        percent: 5,
+        currentStepLabel: "Resetting student spaces…",
+        message: "Clearing demo spaces…",
+        error: undefined,
+      });
+
+      void (async () => {
+        try {
+          let done = 0;
+          for (const student of studentAccounts) {
+            await forget(student.id);
+            done++;
+            updateDemoJob({
+              completedSteps: done,
+              percent: Math.round((done / totalSteps) * 100),
+              currentStepLabel: `Cleared ${student.studentCode || student.id}`,
+            });
+          }
+          await forget_batch_space(batchCode);
+          clearServerStreakCache();
+          updateDemoJob({
+            status: "done",
+            completedSteps: totalSteps,
+            percent: 100,
+            currentStepLabel: "Complete",
+            message: "All demo student spaces and the batch space have been cleared.",
+          });
+        } catch (err) {
+          const msg =
+            err instanceof Error ? err.message : "Demo reset failed.";
+          updateDemoJob({
+            status: "error",
+            error: msg,
+            message: msg,
+          });
+        }
+      })();
+
+      res.status(202).json({ accepted: true, job: demoJobState });
     },
   );
+
+  // Unknown API routes always return structured JSON 404 before frontend fallback
+  app.use("/api", (_req: Request, res: Response) => {
+    res.status(404).json({ error: "API route not found." });
+  });
 
   // Frontend serving
   if (process.env.NODE_ENV !== "production") {
@@ -910,6 +1083,7 @@ createAppServer()
   .then((app) => {
     app.listen(port, "0.0.0.0", () => {
       console.log(`SmritiX listening on http://0.0.0.0:${port}`);
+      void runGeminiStartupSelfTest();
     });
   })
   .catch((err) => {

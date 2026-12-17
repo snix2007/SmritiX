@@ -7,6 +7,7 @@ import {
   clearServerStreakCache,
   forget,
   forget_batch_space,
+  get_memory_detail,
   hydrate_student_state,
   list_batch_events,
   list_memories,
@@ -232,10 +233,17 @@ async function runVerification() {
       waitForLearn: true,
     });
 
-    const memListAfterMastery = await list_memories(studentA, 50);
-    const hasMasteredHistory = memListAfterMastery.memories.some((m) =>
-      m.text.toLowerCase().includes("mastered on"),
+    const memListAfterMastery = await list_memories(studentA);
+    const hasMasteredMemory = memListAfterMastery.memories.some(
+      (m) => m.status !== "wrong" && m.text.toLowerCase().startsWith("mastered on "),
     );
+    const correctedId = masteryRes.attempt.memoryId ?? null;
+    let oldMemoryMarkedWrong = false;
+    if (correctedId) {
+      const oldDetail = await get_memory_detail(studentA, correctedId);
+      oldMemoryMarkedWrong = oldDetail.memory.status === "wrong";
+    }
+
     const nextOpener = await selectPracticeQuestion({
       userId: studentA,
       batchCode,
@@ -246,17 +254,20 @@ async function runVerification() {
       masteryRes.state.status === "mastered" &&
       masteryRes.state.streak >= MASTERY_STREAK_THRESHOLD &&
       masteryRes.masteredNow &&
-      hasMasteredHistory &&
+      masteryRes.previousMemoryCorrected &&
+      Boolean(correctedId) &&
+      oldMemoryMarkedWrong &&
+      hasMasteredMemory &&
       nextOpener.targetedMisconception?.misconceptionId !== "adds_denominators";
 
     results.push({
       id: 5,
-      name: "Mastery lifecycle (2x correct -> correct() -> hidden from openers)",
+      name: "Mastery lifecycle (2x correct -> correct() -> old marked wrong + Mastered memory)",
       rubric: "Geniffy depth (30%)",
       status: lifecycleOk ? "PASS" : "FAIL",
       detail: lifecycleOk
-        ? "Transitioned open -> improving -> mastered, preserved history via correct(), excluded from opener."
-        : "Lifecycle or opener exclusion check failed.",
+        ? `Transitioned open -> improving -> mastered; corrected memory #${correctedId} (status=wrong) and added "Mastered on ..." record.`
+        : `correct() check failed (previousMemoryCorrected=${masteryRes.previousMemoryCorrected}, correctedId=${correctedId}, oldWrong=${oldMemoryMarkedWrong}, hasMastered=${hasMasteredMemory}).`,
     });
 
     // 6. Add syllabus file to batch space & confirm retrieval

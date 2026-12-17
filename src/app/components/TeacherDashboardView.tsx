@@ -257,9 +257,22 @@ export function TeacherDashboardView({ lang }: TeacherDashboardViewProps) {
 
               {plan && (
                 <div className="pt-4 border-t border-slate-200 dark:border-slate-800 space-y-3 animate-fade-up">
-                  <p className="text-base font-semibold text-slate-900 dark:text-slate-100">
-                    {plan.summary}
-                  </p>
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <p className="text-base font-semibold text-slate-900 dark:text-slate-100">
+                      {plan.summary}
+                    </p>
+                    <span
+                      className={`inline-flex items-center px-2.5 py-0.5 rounded-full border text-xs font-semibold ${
+                        plan.usedFallback
+                          ? "bg-amber-100 dark:bg-amber-900/50 border-amber-300 dark:border-amber-700 text-amber-900 dark:text-amber-100"
+                          : "bg-teal-100 dark:bg-teal-900/50 border-teal-300 dark:border-teal-700 text-teal-900 dark:text-teal-100"
+                      }`}
+                    >
+                      {plan.usedFallback
+                        ? t.practice.offlineMode
+                        : t.practice.aiAssisted}
+                    </span>
+                  </div>
                   <div className="space-y-3">
                     {plan.activities.map((act, idx) => (
                       <div

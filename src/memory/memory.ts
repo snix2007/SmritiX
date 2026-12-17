@@ -8,13 +8,17 @@ import {
   NotFoundError,
   RateLimitError,
   UsageLimitError,
-  type Memory,
-  type Source,
 } from "geniffy";
-import type { SeedQuestion } from "../../data/questionBank.ts";
+import type { LabelFilter, Labels, Memory, MemoryDetail, Source } from "geniffy";
+import {
+  normalizeMisconceptionId,
+  type SeedQuestion,
+} from "../../data/questionBank.ts";
 
 export const MASTERY_STREAK_THRESHOLD = 2;
 export const EMPTY_MEMORY_FALLBACK = "Nothing is known about this user yet.";
+export const STUDENT_CACHE_TTL_MS = 5 * 60 * 1000;
+export const BATCH_CACHE_TTL_MS = 10 * 1000;
 
 export type MisconceptionStatus = "open" | "improving" | "mastered";
 
@@ -78,7 +82,7 @@ export class MemoryGatewayError extends Error {
 // One shared Geniffy client per process. Never call memory methods directly on it.
 let sharedClient: Geniffy | null = null;
 
-// In-memory cache rebuilt from Geniffy memories.list() and /attempts/, /served/, /variants/ files.
+// In-memory cache rebuilt from Geniffy memories.list() and /attempts/, /served/, /variants/ files (5-min TTL).
 const studentCache = new Map<
   string,
   {
@@ -89,6 +93,89 @@ const studentCache = new Map<
     hydratedAt: number;
   }
 >();
+
+// Short 10s TTL cache for batch events and derived analytics, invalidated immediately on writes.
+const batchEventCache = new Map<
+  string,
+  {
+    events: BatchEventRecord[];
+    cachedAt: number;
+  }
+>();
+
+const batchClusterCache = new Map<
+  string,
+  {
+    value: unknown;
+    cachedAt: number;
+  }
+>();
+
+export function invalidateBatchCache(batchCode?: string): void {
+  if (!batchCode) {
+    batchEventCache.clear();
+    batchClusterCache.clear();
+    return;
+  }
+  const clean = sanitizeId(batchCode);
+  batchEventCache.delete(clean);
+  for (const key of batchClusterCache.keys()) {
+    if (key.startsWith(`${clean}::`)) {
+      batchClusterCache.delete(key);
+    }
+  }
+}
+
+export async function get_or_compute_batch_cached<T>(
+  batchCode: string,
+  cacheVariant: string,
+  compute: () => Promise<T>,
+): Promise<T> {
+  const key = `${sanitizeId(batchCode)}::${cacheVariant}`;
+  const hit = batchClusterCache.get(key);
+  if (hit && Date.now() - hit.cachedAt < BATCH_CACHE_TTL_MS) {
+    return hit.value as T;
+  }
+  const value = await compute();
+  batchClusterCache.set(key, { value, cachedAt: Date.now() });
+  return value;
+}
+
+async function listAllMemories(
+  mem: Geniffy,
+  opts?: {
+    kind?: "all" | "people" | "plan" | "pref" | "detail";
+    labels?: LabelFilter;
+    pageSize?: number;
+  },
+): Promise<{ memories: Memory[]; total: number }> {
+  const all: Memory[] = [];
+  let cursor: number | undefined = undefined;
+  let total = 0;
+  do {
+    const page = await mem.memories.list({
+      kind: opts?.kind,
+      labels: opts?.labels,
+      limit: opts?.pageSize ?? 100,
+      cursor,
+    });
+    all.push(...page.memories);
+    total = page.total;
+    cursor = page.next ?? undefined;
+  } while (cursor !== undefined);
+  return { memories: all, total };
+}
+
+async function listAllFiles(mem: Geniffy, prefix: string) {
+  const all = [];
+  let cursor: number | undefined = undefined;
+  do {
+    const page = await mem.files.list({ prefix, limit: 200, cursor });
+    all.push(...page.files);
+    cursor = page.next ?? undefined;
+  } while (cursor !== undefined);
+  return all;
+}
 
 function getSharedClient(): Geniffy {
   const apiKey = process.env.GENIFFY_API_KEY?.trim();
@@ -224,14 +311,29 @@ export async function context_for(
 
 export async function list_memories(
   userId: string,
-  limit = 100,
+  limit?: number,
 ): Promise<{ memories: Memory[]; total: number }> {
   try {
     const mem = space_for(userId);
-    const page = await mem.memories.list({ limit });
-    return { memories: page.memories, total: page.total };
+    if (typeof limit === "number" && limit > 0) {
+      const page = await mem.memories.list({ limit });
+      return { memories: page.memories, total: page.total };
+    }
+    return await listAllMemories(mem);
   } catch (err) {
     throw wrapError("list_memories", err);
+  }
+}
+
+export async function get_memory_detail(
+  userId: string,
+  memoryId: number,
+): Promise<MemoryDetail> {
+  try {
+    const mem = space_for(userId);
+    return await mem.memories.get(memoryId);
+  } catch (err) {
+    throw wrapError("get_memory_detail", err);
   }
 }
 
@@ -303,7 +405,7 @@ export async function mark_mastered(
   topic: string,
   dateDisplay: string,
 ): Promise<{ id: number; corrected: boolean; source: Source }> {
-  const masteredText = `Mastered on ${dateDisplay} after ${MASTERY_STREAK_THRESHOLD} correct answers: diagnosed misconception "${misconceptionLabel}" in ${topic} is resolved and must not be drilled as open.`;
+  const masteredText = `Mastered on ${dateDisplay} after ${MASTERY_STREAK_THRESHOLD} correct answers on different questions: diagnosed misconception "${misconceptionLabel}" in ${topic} is resolved and must not be drilled as open.`;
   return correct_memory(userId, memoryId, masteredText);
 }
 
@@ -336,6 +438,7 @@ export async function add_syllabus(
       title: title || filename,
       labels: { kind: "syllabus", batch: batchCode },
     });
+    invalidateBatchCache(batchCode);
     return await mem.sources.wait(source.id, {
       timeoutMs: 45000,
       intervalMs: 1200,
@@ -428,18 +531,28 @@ export async function record_batch_event(
       studentCode: params.studentCode,
     });
 
-    // Store verbatim structured event file in Geniffy batch space.
-    // Geniffy keeps file text verbatim AND learns from it for search/briefing.
-    const filePath = `/events/${sanitizeId(params.studentCode)}/${evtId}.txt`;
-    await mem.files.put(filePath, rawLine, {
+    // Store one consolidated verbatim structured event file per student (/events/<studentCode>.txt).
+    const cleanCode = sanitizeId(params.studentCode);
+    const filePath = `/events/${cleanCode}.txt`;
+    let existingText = "";
+    try {
+      const existingFile = await mem.files.get(filePath);
+      existingText = existingFile.text.trim();
+    } catch (err) {
+      if (!(err instanceof NotFoundError)) {
+        throw err;
+      }
+    }
+
+    const nextText = existingText ? `${existingText}\n${rawLine}` : rawLine;
+    await mem.files.put(filePath, nextText, {
       labels: {
         kind: "batch_event",
         student_code: params.studentCode,
-        misconception_id: params.misconceptionId,
-        topic: params.topic,
-        status: params.status,
       },
     });
+
+    invalidateBatchCache(batchCode);
 
     return {
       evtId,
@@ -458,32 +571,34 @@ export async function record_batch_event(
 export async function list_batch_events(
   batchCode: string,
 ): Promise<BatchEventRecord[]> {
+  const cleanBatch = sanitizeId(batchCode);
+  const cached = batchEventCache.get(cleanBatch);
+  if (cached && Date.now() - cached.cachedAt < BATCH_CACHE_TTL_MS) {
+    return [...cached.events];
+  }
+
   try {
     const mem = batch_space(batchCode);
+    const entries = await listAllFiles(mem, "/events/");
     const events: BatchEventRecord[] = [];
-    let cursor: number | undefined = undefined;
 
-    do {
-      const page = await mem.files.list({
-        prefix: "/events/",
-        limit: 200,
-        cursor,
-      });
-      const files = await Promise.all(
-        page.files.map((entry) => mem.files.get(entry.path)),
-      );
-      for (const file of files) {
-        for (const line of file.text.split("\n")) {
-          const parsed = parseBatchEventLine(line);
-          if (parsed) {
-            events.push(parsed);
-          }
+    const files = await Promise.all(
+      entries.map((entry) => mem.files.get(entry.path)),
+    );
+    for (const file of files) {
+      for (const line of file.text.split("\n")) {
+        const parsed = parseBatchEventLine(line);
+        if (parsed) {
+          events.push(parsed);
         }
       }
-      cursor = page.next ?? undefined;
-    } while (cursor !== undefined);
+    }
 
     events.sort((a, b) => a.timestamp.localeCompare(b.timestamp));
+    batchEventCache.set(cleanBatch, {
+      events: [...events],
+      cachedAt: Date.now(),
+    });
     return events;
   } catch (err) {
     throw wrapError("list_batch_events", err);
@@ -496,8 +611,22 @@ export async function remove_student_from_batch(
 ): Promise<number> {
   try {
     const mem = batch_space(batchCode);
-    const prefix = `/events/${sanitizeId(studentCode)}/`;
-    const deletedFiles = await mem.files.deletePrefix(prefix);
+    const cleanCode = sanitizeId(studentCode);
+    let deletedFiles = 0;
+
+    // Delete consolidated /events/<studentCode>.txt without colliding with STU-1 vs STU-10
+    try {
+      await mem.files.delete(`/events/${cleanCode}.txt`);
+      deletedFiles += 1;
+    } catch (err) {
+      if (!(err instanceof NotFoundError)) {
+        throw err;
+      }
+    }
+
+    // Also clean any legacy /events/<studentCode>/... directory files
+    deletedFiles += await mem.files.deletePrefix(`/events/${cleanCode}/`);
+
     let deletedSources = 0;
     try {
       deletedSources = await mem.sources.deleteLabelled({
@@ -506,29 +635,46 @@ export async function remove_student_from_batch(
     } catch {
       deletedSources = 0;
     }
+
+    invalidateBatchCache(batchCode);
     return deletedFiles + deletedSources;
   } catch (err) {
     throw wrapError("remove_student_from_batch", err);
   }
 }
 
-function findMatchingMemoryId(
+function findMemoryIdByLabelOrSource(
   memories: Memory[],
   misconceptionId: string,
-  misconceptionLabel: string,
+  preferredSourceIds: Array<string | undefined | null> = [],
 ): number | null {
-  const needle = misconceptionLabel.toLowerCase().slice(0, 32);
-  const idNeedle = misconceptionId.toLowerCase();
-  for (const m of memories) {
-    if (m.text.toLowerCase().startsWith("mastered on ")) {
-      continue;
-    }
-    const lower = m.text.toLowerCase();
-    if (lower.includes(idNeedle) || (needle && lower.includes(needle))) {
-      return m.id;
-    }
+  const targetNorm = normalizeMisconceptionId(misconceptionId);
+  const eligible = memories.filter((m) => {
+    if (m.status === "wrong") return false;
+    const labels = m.source?.labels;
+    if (!labels || labels.kind !== "misconception_attempt") return false;
+    if (labels.status === "mastered") return false;
+    const labelMisc = labels.misconception_id;
+    if (typeof labelMisc !== "string") return false;
+    return normalizeMisconceptionId(labelMisc) === targetNorm;
+  });
+
+  if (eligible.length === 0) {
+    return null;
   }
-  return null;
+
+  for (const sid of preferredSourceIds) {
+    if (!sid) continue;
+    const bySource = eligible.find((m) => m.source?.id === sid);
+    if (bySource) return bySource.id;
+  }
+
+  const openOrImproving = eligible.find(
+    (m) =>
+      m.source?.labels?.status === "open" ||
+      m.source?.labels?.status === "improving",
+  );
+  return openOrImproving ? openOrImproving.id : eligible[0].id;
 }
 
 export function computeStudentMisconceptionStates(
@@ -562,11 +708,9 @@ export function computeStudentMisconceptionStates(
 
     const matchedMemId =
       attempt.memoryId ??
-      findMatchingMemoryId(
-        memories,
-        attempt.misconceptionId,
-        attempt.misconceptionLabel,
-      );
+      findMemoryIdByLabelOrSource(memories, attempt.misconceptionId, [
+        attempt.memorySourceId,
+      ]);
 
     stateMap.set(attempt.misconceptionId, {
       misconceptionId: attempt.misconceptionId,
@@ -604,7 +748,7 @@ export async function hydrate_student_state(userId: string): Promise<{
   attempts: StudentAttemptRecord[];
 }> {
   const cached = studentCache.get(userId);
-  if (cached) {
+  if (cached && Date.now() - cached.hydratedAt < STUDENT_CACHE_TTL_MS) {
     return {
       states: Array.from(cached.states.values()),
       attempts: [...cached.attempts],
@@ -613,18 +757,19 @@ export async function hydrate_student_state(userId: string): Promise<{
 
   try {
     const mem = space_for(userId);
-    const [memoryPage, attemptPage, servedPage, variantPage] = await Promise.all([
-      mem.memories.list({ limit: 100 }),
-      mem.files.list({ prefix: "/attempts/", limit: 200 }),
-      mem.files.list({ prefix: "/served/", limit: 50 }),
-      mem.files.list({ prefix: "/variants/", limit: 100 }),
-    ]);
+    const [memoryResult, attemptEntries, servedEntries, variantEntries] =
+      await Promise.all([
+        listAllMemories(mem),
+        listAllFiles(mem, "/attempts/"),
+        listAllFiles(mem, "/served/"),
+        listAllFiles(mem, "/variants/"),
+      ]);
 
     const attempts: StudentAttemptRecord[] = [];
     const [attemptFiles, servedFiles, variantFiles] = await Promise.all([
-      Promise.all(attemptPage.files.map((entry) => mem.files.get(entry.path))),
-      Promise.all(servedPage.files.map((entry) => mem.files.get(entry.path))),
-      Promise.all(variantPage.files.map((entry) => mem.files.get(entry.path))),
+      Promise.all(attemptEntries.map((entry) => mem.files.get(entry.path))),
+      Promise.all(servedEntries.map((entry) => mem.files.get(entry.path))),
+      Promise.all(variantEntries.map((entry) => mem.files.get(entry.path))),
     ]);
 
     for (const file of attemptFiles) {
@@ -642,7 +787,7 @@ export async function hydrate_student_state(userId: string): Promise<{
 
     const stateMap = computeStudentMisconceptionStates(
       attempts,
-      memoryPage.memories,
+      memoryResult.memories,
     );
 
     const servedByTopic = new Map<string, Set<string>>();
@@ -679,35 +824,37 @@ export async function hydrate_student_state(userId: string): Promise<{
       }
     }
 
-    // Rebuild any standalone diagnosed memories or [qid:...] notes from memories.list()
-    for (const m of memoryPage.memories) {
-      const qidMatch = m.text.match(/\[qid:([a-z0-9_-]+)\]/i);
-      const memTopic = m.source?.labels?.topic;
+    // Rebuild any standalone diagnosed memories or [qid:...] notes from paginated memories.list()
+    for (const m of memoryResult.memories) {
+      if (m.status === "wrong") continue;
+      const labels = m.source?.labels;
+      const memTopic = typeof labels?.topic === "string" ? labels.topic : undefined;
       const memTime = m.said_at || m.learned_at || "";
-      if (qidMatch?.[1] && memTopic) {
+
+      const qid =
+        (typeof labels?.question_id === "string" ? labels.question_id : "") ||
+        m.text.match(/\[qid:([a-z0-9_-]+)\]/i)?.[1] ||
+        "";
+      if (qid && memTopic) {
         const resetAt = resetAtByTopic.get(memTopic);
         if (!resetAt || !memTime || memTime >= resetAt) {
-          addServedIdToMap(servedByTopic, memTopic, qidMatch[1]);
+          addServedIdToMap(servedByTopic, memTopic, qid);
         }
       }
 
-      const lower = m.text.toLowerCase();
-      if (
-        lower.includes("diagnosed misconception") &&
-        !lower.startsWith("mastered on")
-      ) {
-        const keyMatch = m.text.match(
-          /diagnosed misconception(?:\s+status)?\s+\[([a-z0-9_]+)\]/i,
-        );
-        const key = keyMatch?.[1] || `mem_${m.id}`;
+      if (labels?.kind === "misconception_attempt" && labels?.status !== "mastered") {
+        const key =
+          (typeof labels.misconception_id === "string" && labels.misconception_id) ||
+          m.text.match(/diagnosed misconception(?:\s+status)?\s+\[([a-z0-9_]+)\]/i)?.[1] ||
+          `mem_${m.id}`;
         if (!stateMap.has(key)) {
           stateMap.set(key, {
             misconceptionId: key,
             misconceptionLabel: m.text.replace(/^diagnosed misconception:\s*/i, ""),
             topic: memTopic || "General",
-            subject: m.source?.labels?.subject || "General",
-            status: "open",
-            streak: 0,
+            subject: (typeof labels.subject === "string" && labels.subject) || "General",
+            status: labels.status === "improving" ? "improving" : "open",
+            streak: labels.status === "improving" ? 1 : 0,
             correctQuestionIds: [],
             attempts: 1,
             lastUpdated: m.learned_at || m.said_at || new Date().toISOString(),
@@ -760,22 +907,11 @@ export async function record_served_question_id(
   topic: string,
   questionId: string,
 ): Promise<void> {
+  // Keep fast in-memory session rotation; submitted attempts persist in /attempts/ for restart recovery.
   await hydrate_student_state(userId);
   const cached = studentCache.get(userId);
   if (!cached) return;
   addServedIdToMap(cached.servedByTopic, topic, questionId);
-  const list = Array.from(cached.servedByTopic.get(topic) || []);
-
-  try {
-    const mem = space_for(userId);
-    await mem.files.put(
-      `/served/${sanitizeId(topic)}.json`,
-      JSON.stringify({ topic, questionIds: list }, null, 2),
-      { labels: { kind: "served_rotation", topic } },
-    );
-  } catch (err) {
-    throw wrapError("record_served_question_id", err);
-  }
 }
 
 export async function clear_served_question_ids(
@@ -866,7 +1002,7 @@ export async function record_student_attempt(
   masteredNow: boolean;
   previousMemoryCorrected: boolean;
 }> {
-  const { states } = await hydrate_student_state(userId);
+  const { states, attempts } = await hydrate_student_state(userId);
   const existing = states.find(
     (s) => s.misconceptionId === params.misconceptionId,
   );
@@ -898,7 +1034,7 @@ export async function record_student_attempt(
     nextStatus = "open";
   }
 
-  let memoryIdToUpdate = existing?.memoryId ?? null;
+  let memoryIdToUpdate: number | null = null;
   let memorySource: Source | null = null;
   let previousMemoryCorrected = false;
 
@@ -924,36 +1060,113 @@ export async function record_student_attempt(
       saidAt: timestamp,
     });
 
-    if (params.waitForLearn) {
-      await mem.sources.wait(memorySource.id, {
-        timeoutMs: 45000,
-        intervalMs: 1200,
-      });
-    }
-
-    if (!memoryIdToUpdate) {
-      const memPage = await mem.memories.list({ limit: 50 });
-      memoryIdToUpdate = findMatchingMemoryId(
-        memPage.memories,
-        params.misconceptionId,
-        params.misconceptionLabel,
-      );
-    }
-
     const masteredNow =
       params.correct &&
       nextStatus === "mastered" &&
       existing?.status !== "mastered";
 
-    if (masteredNow && memoryIdToUpdate) {
-      await mark_mastered(
-        userId,
-        memoryIdToUpdate,
-        params.misconceptionLabel,
-        params.topic,
-        dateDisplay,
-      );
-      previousMemoryCorrected = true;
+    // Wait on the attempt's source if explicitly requested OR if reaching mastery so correct() has a learned memory
+    if (params.waitForLearn || masteredNow) {
+      if (
+        memorySource.status === "reading" ||
+        memorySource.status === "waiting"
+      ) {
+        memorySource = await mem.sources.wait(memorySource.id, {
+          timeoutMs: 45000,
+          intervalMs: 900,
+        });
+      }
+    }
+
+    if (masteredNow) {
+      const priorSourceIds = [
+        memorySource.id,
+        ...attempts
+          .filter(
+            (a) =>
+              normalizeMisconceptionId(a.misconceptionId) ===
+                normalizeMisconceptionId(params.misconceptionId) &&
+              a.memorySourceId,
+          )
+          .reverse()
+          .map((a) => a.memorySourceId),
+      ];
+
+      const normMisc = normalizeMisconceptionId(params.misconceptionId);
+      const labelValues =
+        normMisc !== params.misconceptionId
+          ? [params.misconceptionId, normMisc]
+          : params.misconceptionId;
+
+      const lookupCandidate = async (): Promise<number | null> => {
+        const listed = await listAllMemories(mem, {
+          labels: {
+            misconception_id: labelValues,
+            kind: "misconception_attempt",
+          },
+        });
+        return findMemoryIdByLabelOrSource(
+          listed.memories,
+          params.misconceptionId,
+          priorSourceIds,
+        );
+      };
+
+      try {
+        memoryIdToUpdate = await lookupCandidate();
+        if (!memoryIdToUpdate) {
+          // Wait on the most recent prior attempt source if still reading, then retry once
+          const prevSid = priorSourceIds.find(
+            (sid) => sid && sid !== memorySource?.id,
+          );
+          if (prevSid) {
+            await mem.sources
+              .wait(prevSid, { timeoutMs: 25000, intervalMs: 900 })
+              .catch(() => undefined);
+          } else {
+            await new Promise((r) => setTimeout(r, 800));
+          }
+          memoryIdToUpdate = await lookupCandidate();
+        }
+
+        if (memoryIdToUpdate) {
+          const correctedRes = await mark_mastered(
+            userId,
+            memoryIdToUpdate,
+            params.misconceptionLabel,
+            params.topic,
+            dateDisplay,
+          );
+          previousMemoryCorrected = Boolean(correctedRes.corrected);
+          if (
+            params.waitForLearn &&
+            correctedRes.source?.id &&
+            (correctedRes.source.status === "reading" ||
+              correctedRes.source.status === "waiting")
+          ) {
+            await mem.sources.wait(correctedRes.source.id, {
+              timeoutMs: 45000,
+              intervalMs: 900,
+            });
+          }
+        } else {
+          console.error(
+            `[memory] mark_mastered found no matching non-mastered memory after retry | space=${user_space_name(userId)} | misconception=${params.misconceptionId} | sourceId=${memorySource.id} | X-Request-ID=none`,
+          );
+          previousMemoryCorrected = false;
+        }
+      } catch (err) {
+        const reqId =
+          err instanceof GeniffyError || err instanceof MemoryGatewayError
+            ? err.requestId ?? "none"
+            : "none";
+        console.error(
+          `[memory] mark_mastered failed | space=${user_space_name(userId)} | misconception=${params.misconceptionId} | sourceId=${memorySource.id} | X-Request-ID=${reqId}`,
+        );
+        previousMemoryCorrected = false;
+      }
+    } else {
+      memoryIdToUpdate = existing?.memoryId ?? null;
     }
 
     const attempt: StudentAttemptRecord = {
@@ -1072,6 +1285,7 @@ export async function forget_batch_space(batchCode: string): Promise<void> {
         throw err;
       }
     }
+    invalidateBatchCache(batchCode);
   } catch (err) {
     throw wrapError("forget_batch_space", err);
   }

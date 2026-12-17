@@ -1,44 +1,78 @@
-import { useState } from "react";
-import { Database, Loader2, RotateCcw } from "lucide-react";
-import { api } from "../api";
+import { useEffect, useState } from "react";
+import { AlertTriangle, Database, Loader2, RotateCcw, ShieldAlert } from "lucide-react";
+import { api, type DemoJobDto } from "../api";
 import { UI_TEXT, type Lang } from "../i18n";
 
 interface DemoHelperViewProps {
   lang: Lang;
+  userRole: "student" | "teacher";
+  demoMode?: boolean;
 }
 
-export function DemoHelperView({ lang }: DemoHelperViewProps) {
+export function DemoHelperView({
+  lang,
+  userRole,
+  demoMode = true,
+}: DemoHelperViewProps) {
   const t = UI_TEXT[lang];
-  const [seeding, setSeeding] = useState(false);
-  const [resetting, setResetting] = useState(false);
+  const [job, setJob] = useState<DemoJobDto | null>(null);
+  const [pendingAction, setPendingAction] = useState<"seed" | "reset" | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
 
-  async function handleSeed() {
-    setSeeding(true);
+  const isTeacher = userRole === "teacher";
+  const isRunning = job?.status === "running" || submitting;
+
+  useEffect(() => {
+    if (!isTeacher) return;
+    let active = true;
+    api
+      .getDemoStatus()
+      .then((res) => {
+        if (!active) return;
+        setJob(res.job);
+      })
+      .catch(() => undefined);
+    return () => {
+      active = false;
+    };
+  }, [isTeacher]);
+
+  useEffect(() => {
+    if (!isTeacher || job?.status !== "running") return;
+    const timer = window.setInterval(() => {
+      api
+        .getDemoStatus()
+        .then((res) => {
+          setJob(res.job);
+          if (res.job.status === "done") {
+            setNotice(res.job.message);
+          } else if (res.job.status === "error") {
+            setErrorMsg(res.job.error || res.job.message || t.common.genericError);
+          }
+        })
+        .catch(() => undefined);
+    }, 700);
+    return () => window.clearInterval(timer);
+  }, [isTeacher, job?.status, t.common.genericError]);
+
+  async function confirmRunAction(action: "seed" | "reset") {
+    setPendingAction(null);
+    setSubmitting(true);
     setNotice(null);
     setErrorMsg(null);
     try {
-      await api.seedDemo();
-      setNotice(t.demo.seedSuccess);
+      const res =
+        action === "seed" ? await api.seedDemo() : await api.resetDemo();
+      setJob(res.job);
+      if (res.job.status === "done") {
+        setNotice(res.job.message);
+      }
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : t.common.genericError);
     } finally {
-      setSeeding(false);
-    }
-  }
-
-  async function handleReset() {
-    setResetting(true);
-    setNotice(null);
-    setErrorMsg(null);
-    try {
-      await api.resetDemo();
-      setNotice(t.demo.resetSuccess);
-    } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : t.common.genericError);
-    } finally {
-      setResetting(false);
+      setSubmitting(false);
     }
   }
 
@@ -53,31 +87,123 @@ export function DemoHelperView({ lang }: DemoHelperViewProps) {
         </p>
       </div>
 
-      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 shadow-xs flex flex-wrap gap-4">
-        <button
-          type="button"
-          disabled={seeding || resetting}
-          onClick={() => void handleSeed()}
-          className="min-h-[48px] px-5 py-3 rounded-xl bg-gradient-to-r from-teal-700 to-emerald-600 hover:from-teal-800 hover:to-emerald-700 disabled:opacity-60 shadow-sm text-white font-semibold text-base inline-flex items-center gap-2 hover:-translate-y-0.5 transition-all duration-150 active:scale-[0.985]"
-        >
-          {seeding ? (
-            <Loader2 className="w-4 h-4 animate-spin" />
-          ) : (
-            <Database className="w-4 h-4" />
+      {!isTeacher ? (
+        <div className="p-4 rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-700 flex items-center gap-3 text-base font-medium text-amber-950 dark:text-amber-100">
+          <ShieldAlert className="w-5 h-5 text-amber-700 dark:text-amber-400 shrink-0" />
+          <span>{t.demo.teacherOnlyNote}</span>
+        </div>
+      ) : (
+        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 shadow-xs space-y-4">
+          {!demoMode && (
+            <p className="text-sm font-semibold text-amber-800 dark:text-amber-200">
+              {t.demo.disabledInProd}
+            </p>
           )}
-          <span>{seeding ? t.demo.seedingBtn : t.demo.seedBtn}</span>
-        </button>
 
-        <button
-          type="button"
-          disabled={seeding || resetting}
-          onClick={() => void handleReset()}
-          className="min-h-[48px] px-5 py-3 rounded-xl border border-rose-300 dark:border-rose-700 text-rose-700 dark:text-rose-300 hover:bg-rose-50 dark:hover:bg-rose-950/40 disabled:opacity-60 font-semibold text-base inline-flex items-center gap-2 transition-all duration-150 active:scale-[0.985]"
-        >
-          <RotateCcw className={`w-4 h-4 ${resetting ? "animate-spin" : ""}`} />
-          <span>{resetting ? t.demo.resettingBtn : t.demo.resetBtn}</span>
-        </button>
-      </div>
+          <div className="flex flex-wrap gap-4">
+            <button
+              type="button"
+              disabled={!demoMode || isRunning}
+              onClick={() => setPendingAction("seed")}
+              className="min-h-[48px] px-5 py-3 rounded-xl bg-gradient-to-r from-teal-700 to-emerald-600 hover:from-teal-800 hover:to-emerald-700 disabled:opacity-60 shadow-sm text-white font-semibold text-base inline-flex items-center gap-2 hover:-translate-y-0.5 transition-all duration-150 active:scale-[0.985]"
+            >
+              {job?.status === "running" && job.action === "seed" ? (
+                <Loader2 className="w-4 h-4 animate-spin" />
+              ) : (
+                <Database className="w-4 h-4" />
+              )}
+              <span>
+                {job?.status === "running" && job.action === "seed"
+                  ? t.demo.seedingBtn
+                  : t.demo.seedBtn}
+              </span>
+            </button>
+
+            <button
+              type="button"
+              disabled={!demoMode || isRunning}
+              onClick={() => setPendingAction("reset")}
+              className="min-h-[48px] px-5 py-3 rounded-xl border border-rose-300 dark:border-rose-700 text-rose-700 dark:text-rose-300 hover:bg-rose-50 dark:hover:bg-rose-950/40 disabled:opacity-60 font-semibold text-base inline-flex items-center gap-2 transition-all duration-150 active:scale-[0.985]"
+            >
+              <RotateCcw
+                className={`w-4 h-4 ${
+                  job?.status === "running" && job.action === "reset"
+                    ? "animate-spin"
+                    : ""
+                }`}
+              />
+              <span>
+                {job?.status === "running" && job.action === "reset"
+                  ? t.demo.resettingBtn
+                  : t.demo.resetBtn}
+              </span>
+            </button>
+          </div>
+
+          {job && job.status === "running" && (
+            <div className="space-y-2 pt-2 border-t border-slate-200 dark:border-slate-800">
+              <div className="flex items-center justify-between text-sm font-semibold text-slate-700 dark:text-slate-200 tabular-nums">
+                <span>
+                  {t.demo.progressLabel}: {job.currentStepLabel}
+                </span>
+                <span>
+                  {job.completedSteps} / {job.totalSteps} ({job.percent}%)
+                </span>
+              </div>
+              <div className="w-full h-3 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
+                <div
+                  className="h-full bg-gradient-to-r from-teal-600 to-emerald-500 transition-[width] duration-300"
+                  style={{ width: `${Math.max(5, job.percent)}%` }}
+                />
+              </div>
+            </div>
+          )}
+
+          {pendingAction && (
+            <div
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="demo-confirm-title"
+              className="p-4 rounded-xl border border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-950/40 space-y-3 animate-pop-in"
+            >
+              <div className="flex items-start gap-2.5">
+                <AlertTriangle className="w-5 h-5 text-amber-700 dark:text-amber-400 shrink-0 mt-0.5" />
+                <div>
+                  <h2
+                    id="demo-confirm-title"
+                    className="text-base font-bold text-slate-900 dark:text-slate-50"
+                  >
+                    {pendingAction === "seed"
+                      ? t.demo.confirmSeedTitle
+                      : t.demo.confirmResetTitle}
+                  </h2>
+                  <p className="text-sm text-slate-700 dark:text-slate-200 mt-1">
+                    {pendingAction === "seed"
+                      ? t.demo.confirmSeedBody
+                      : t.demo.confirmResetBody}
+                  </p>
+                </div>
+              </div>
+              <div className="flex flex-wrap gap-3">
+                <button
+                  type="button"
+                  onClick={() => void confirmRunAction(pendingAction)}
+                  className="min-h-[44px] px-4 py-2 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-sm font-semibold"
+                >
+                  {t.demo.confirmActionBtn}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setPendingAction(null)}
+                  className="min-h-[44px] px-4 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100 text-sm font-semibold"
+                >
+                  {t.demo.cancelBtn}
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
+      )}
 
       {notice && (
         <div
@@ -112,3 +238,4 @@ export function DemoHelperView({ lang }: DemoHelperViewProps) {
     </div>
   );
 }
+

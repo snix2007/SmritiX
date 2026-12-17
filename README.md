@@ -1,41 +1,56 @@
-![SmritiX Banner](./docs/banner.png)
+<p align="center">
+  <img src="https://www.buildathon.studio1hq.com/brand-kit/readme-banner.jpg" alt="Studio1 Buildathon 2026" width="100%" />
+</p>
 
-# SmritiX
+<h1 align="center">SmritiX</h1>
 
-AI tutor that remembers students' mistakes and helps them learn better through personalized lessons. Bilingual adaptive tutoring (English & বাংলা) that tracks every misconception, avoids repeating solved questions, retires mastered slips, and clusters batch mistakes for teachers.
+<p align="center">
+  AI tutor that remembers students' mistakes and helps them learn better through personalized lessons. Bilingual adaptive STEM practice (English &amp; বাংলা) built on isolated Geniffy memory spaces.
+</p>
 
-![Buildathon 2026](https://img.shields.io/badge/Buildathon-2026-0f766e)
-![Problem Statement PS-03](https://img.shields.io/badge/Problem_Statement-PS--03-0284c7)
-![Memory Geniffy](https://img.shields.io/badge/Memory-Geniffy-115e59)
+<p align="center">
+  <img src="https://img.shields.io/badge/Buildathon-2026-0f766e" alt="Buildathon 2026" />
+  <img src="https://img.shields.io/badge/Problem_Statement-PS--03-0284c7" alt="PS-03" />
+  <img src="https://img.shields.io/badge/Memory-Geniffy-115e59" alt="Geniffy" />
+</p>
 
-[Demo](#demo) · [The problem](#the-problem) · [What we built](#what-we-built) · [How Geniffy is used](#how-geniffy-is-used) · [Impact](#impact) · [How it works](#how-it-works) · [Run it locally](#run-it-locally) · [Team](#team) · [Submission checklist](#submission-checklist)
+<p align="center">
+  <a href="#demo">Demo</a> ·
+  <a href="#the-problem">The problem</a> ·
+  <a href="#what-we-built">What we built</a> ·
+  <a href="#how-geniffy-is-used">How Geniffy is used</a> ·
+  <a href="#impact">Impact</a> ·
+  <a href="#how-it-works">How it works</a> ·
+  <a href="#run-it-locally">Run it locally</a> ·
+  <a href="#team">Team</a> ·
+  <a href="#submission-checklist">Submission checklist</a>
+</p>
 
 ---
 
 ## Demo
 
-| Item | Link |
-| :--- | :--- |
-| Video (3 minutes) | `<link>` |
-| Live app | https://smritix.ai.studio/ |
-| Slides PDF | `<link>` |
-| Problem statement | PS-03 · Adaptive Tutoring from Past Mistakes |
+| Item | Link | Status |
+| :--- | :--- | :--- |
+| Video (3 minutes) | `<video-link>` | Placeholder — add final demo recording URL before submission |
+| Live app | https://smritix.ai.studio/ | Active deployment URL |
+| Slides PDF | [docs/slides.pdf](./docs/slides.pdf) | Placeholder PDF — user uploading final slide deck before submission |
+| Problem statement | PS-03 · Adaptive Tutoring from Past Mistakes | Studio1 Buildathon 2026 |
 
 ---
 
 ## The problem
 
-Students preparing for Madhyamik, HS, WBJEE, JEE, NEET, and placements repeat the same conceptual slips—such as adding denominators (`1/2 + 1/3 = 2/5`) or dropping `2ab` in `(a + b)²`—because traditional practice resets every session to a blank slate. Meanwhile, a teacher handling a 60-student batch cannot quickly see which underlying misconceptions unite struggling learners without grading dozens of scripts by hand.
+Students preparing for Madhyamik, HS, WBJEE, JEE, and NEET repeat the same conceptual slips—such as adding denominators (`1/2 + 1/3 = 2/5`) or dropping `2ab` in `(a + b)²`—because practice platforms reset to a blank slate after every refresh. At the same time, a teacher handling a 60-student batch cannot quickly cluster which specific misconceptions are slowing down the class without grading scripts by hand.
 
 ---
 
 ## What we built
 
-- **Bilingual Student Tutor (English & বাংলা)**: Students sign in with 10 demo student accounts (`STU-01`..`STU-10`), choose a topic (Madhyamik Maths Fractions & Algebra, Physics Motion, Chemistry Acids & Reactions — 11 bilingual questions per topic, 3 distinct variants per misconception + Gemini-generated variants), answer a targeted question without repeats, and explain *"Why I chose this"*.
-- **Misconception Diagnosis & Unique-Question Mastery**: Every attempt is diagnosed and labeled as a `"diagnosed misconception"` (`open` → `improving` after 1 correct check → `mastered` after 2 consecutive correct checks on **different** question IDs). Mastered notes are updated via `memories.correct()` so history stays intact while future session openers stop drilling solved mistakes.
-- **Transparency & Control**: Includes a **Mastery Map**, a **"What do you remember?"** page powered by `context()`, a **"This is wrong"** correction button, and a confirmed **"Forget me"** erasure flow.
-- **Teacher Batch Dashboard**: Groups students by shared mistake (not by score), displays exact ranked mistake counts from structured batch events, generates a **"Plan tomorrow's class"** agenda, and supports syllabus upload via `addFile()`.
-- **Demo Helper (`/demo`)**: Provides one-click **Seed test data** (all 10 demo students + syllabus) and **Reset demo** controls using live Geniffy API calls.
+- **Bilingual Adaptive Practice (English & বাংলা)**: Students sign in with demo accounts (`STU-01`..`STU-10`), pick a topic (`Fractions`, `Algebra`, `Motion`, `Acids & Reactions` — 11 bilingual questions per topic, 3 distinct variants per misconception plus Gemini-generated validated variants), answer shuffled-option questions with zero repeats across refreshes, and explain *"Why I chose this"*.
+- **Deterministic Diagnosis & Real `correct()` Mastery**: Wrong answers are classified against a closed per-topic misconception whitelist (falling back to `unclassified` instead of inventing labels). Answering 2 **different** question IDs correctly advances a misconception from `open` → `improving` → `mastered`, waits for ingestion via `sources.wait()`, locates the prior open memory by `{ misconception_id, kind: "misconception_attempt" }` labels, and marks it superseded with `memories.correct("Mastered on <date> after 2 correct answers on different questions: ...")`.
+- **Transparent Memory & Erasure**: Includes a **Mastery Map**, **"Why am I seeing this?"**, **"What do you remember?"** (`context()` + paginated `memories.list()`), inline **"This is wrong"** memory correction, and confirmed **"Forget me"** erasure.
+- **Teacher Batch Dashboard**: Aggregates anonymized batch events into ranked misconception clusters, generates **"Plan tomorrow's class"** lesson agendas, supports syllabus upload (`memories.addFile()`), and protects `/demo` seed/reset tools behind Teacher role + `DEMO_MODE` + confirmation dialog.
 
 ---
 
@@ -43,27 +58,28 @@ Students preparing for Madhyamik, HS, WBJEE, JEE, NEET, and placements repeat th
 
 | Step | What happens | Where in code |
 | :--- | :--- | :--- |
-| **Save** | Saves the student's answer, required reasoning, outcome, `question_id`, and `"diagnosed misconception"` label into their private `user_<id>` space, plus an anonymized structured `EVENT \| evt_<id> \| <iso> \| ...` record into `batch_<code>`. | [`src/memory/memory.ts`](./src/memory/memory.ts) (`remember`, `record_student_attempt`, `record_batch_event`), [`server.ts`](./server.ts) (`/api/practice/submit`) |
-| **Return** | Closing the browser or restarting the server keeps user sessions active via signed `HttpOnly` cookies, and the server rebuilds active streaks and served-question rotation directly from Geniffy (`memories.list()`, `/attempts/`, `/served/`). | [`src/server/roster.ts`](./src/server/roster.ts), [`src/memory/memory.ts`](./src/memory/memory.ts) (`hydrate_student_state`, `get_served_question_ids`) |
-| **Retrieve** | Before selecting a question, diagnosing an answer, or planning a class, the server calls `briefing({ cue })` on `user_<id>` and `search()` / `briefing()` on `batch_<code>`, placing recalled notes inside `<memory>` tags. | [`src/memory/memory.ts`](./src/memory/memory.ts) (`recall`, `search_batch`, `context_for`), [`src/server/tutor.ts`](./src/server/tutor.ts) |
-| **Continue** | Practice openers target the student's top unresolved misconception without repeating served questions, retire it via `memories.correct()` on 2 distinct correct answers, and surface live `"Why am I seeing this?"` and `"What do you remember?"` views. | [`src/memory/memory.ts`](./src/memory/memory.ts) (`mark_mastered`, `correct_memory`, `forget`), [`src/app/components/PracticeView.tsx`](./src/app/components/PracticeView.tsx) |
+| **Save** | Saves each attempt's answer, student reasoning, outcome, `question_id`, and `misconception_attempt` labels into private `user_<id>`, and appends a consolidated `EVENT \| evt_<id> \| <iso> \| misconception_id \| topic \| status \| student_code` line into `/events/<student_code>.txt` inside `batch_<code>`. | [`src/memory/memory.ts`](./src/memory/memory.ts) (`remember`, `record_student_attempt`, `record_batch_event`), [`server.ts`](./server.ts) (`/api/practice/submit`) |
+| **Return** | Signed `HttpOnly` cookie sessions (`SESSION_SECRET`) keep users signed in across reloads; server hydration reconstructs streaks and served question history via paginated `memories.list()` + `/attempts/` files. | [`src/server/roster.ts`](./src/server/roster.ts), [`src/memory/memory.ts`](./src/memory/memory.ts) (`hydrate_student_state`, `get_served_question_ids`) |
+| **Retrieve** | Before serving questions, diagnosing reasoning, or generating class plans, the server runs `briefing({ cue })` on `user_<id>` and `search()` / `briefing()` on `batch_<code>` in parallel, placing recalled notes inside `<memory>` and `<batch_syllabus>` prompt tags. | [`src/memory/memory.ts`](./src/memory/memory.ts) (`recall`, `search_batch`, `context_for`), [`src/server/tutor.ts`](./src/server/tutor.ts) |
+| **Continue** | Openers target unresolved misconceptions without repeating served questions, call `memories.correct()` deterministically on mastery, clean up consolidated `/events/<student_code>.txt` + labelled sources on `Forget me`, and surface live AI/offline fallback & memory sync status in UI. | [`src/memory/memory.ts`](./src/memory/memory.ts) (`mark_mastered`, `correct_memory`, `forget`, `remove_student_from_batch`), [`src/app/components/PracticeView.tsx`](./src/app/components/PracticeView.tsx) |
 
 ### Spaces and Data
 
-- **One space per student**: Each student's memory lives in `client.space("user_" + user_id)`, where `user_id` comes strictly from the verified server session cookie—never from request bodies.
-- **Shared batch space**: Teachers and syllabus search share `client.space("batch_" + batch_code)`, holding uploaded syllabus files (`memories.addFile()`) and anonymized `EVENT | evt_<id> | <iso> | misconception_id | topic | status | student_code` records.
-- **Privacy choice (Teacher View)**: Batch events use pseudonymous student codes (`STU-01`..`STU-10`) mapped to demo student names server-side so teachers can group students by shared mistake without ever seeing a student's private reasoning text—only the misconception label, topic, and status (`open` / `improving` / `mastered`).
-- **Test or consented data only**: All seeded accounts and responses are synthetic demo data.
-- **Forget me supported**: Clicking **Forget me** calls `client.forgetSpace(user_space_name)` AND removes all of that student's pseudonymous events from the shared batch space (`files.deletePrefix` + `sources.deleteLabelled`).
+- **One space per student**: `client.space("user_" + user_id)` where `user_id` comes strictly from the verified signed cookie (never request bodies).
+- **Shared batch space**: `client.space("batch_" + batch_code)` scoped server-side to the teacher's verified batch, storing uploaded syllabus files (`memories.addFile()`) and consolidated pseudonymous batch event files (`/events/<student_code>.txt`).
+- **Privacy choice (Teacher View)**: Batch events expose only pseudonymous student codes (`STU-01`..`STU-10`), misconception labels, topics, and statuses (`open` / `improving` / `mastered`)—never a student's private reasoning text.
+- **Test or consented data only**: Seeded accounts and responses are synthetic demo records (`student_aarav` stays clean during batch seeding for the live walkthrough).
+- **Forget me supported**: Erases the student's `user_<id>` space (`client.forgetSpace()`) and removes `/events/<student_code>.txt` + labelled batch sources (`sources.deleteLabelled()`) from `batch_<code>`.
 
-> **SDK Note**: TypeScript SDK `geniffy@0.8.0` uses camelCase methods `client.forgetSpace()` and `mem.memories.addFile()` (instead of Python's `forget_space` and `add_file`) and passes `{ cue }` to `mem.briefing({ cue })`.
+> **SDK Note (`geniffy@0.8.0`)**: Uses camelCase SDK methods `client.forgetSpace()`, `mem.memories.addFile()`, `mem.memories.correct()`, `mem.memories.list({ labels })`, `mem.sources.wait()`, and `mem.briefing({ cue })`.
 
 ---
 
 ## Impact
 
-- **Demo estimate**: In a 60-student batch (`Madhyamik 2027 · Batch A`), a teacher spots the top 3 shared misconceptions and grouped student lists in **under 5 seconds** instead of manually grading and tallying 60 practice scripts (~2–3 hours per test).
-- Students stop repeating diagnosed slips across weeks because every session starts where their memory left off and retires resolved habits automatically after 2 consecutive correct answers on different questions.
+- **Zero repeated questions across topic sessions**: Verified across all 4 topics (44 seed questions, 11 per topic) in both English and Bengali (`tests/memory.test.ts`), persisting rotation state across server restarts.
+- **Single-file consolidated batch events**: Switching batch events to 1 `/events/<student_code>.txt` file per student reduces Geniffy file reads from `O(total_events)` to `O(active_students)` alongside a 10-second TTL cluster cache and templated instant practice openers.
+- **Measured prototype scope**: Teachers view ranked batch clusters and generate a targeted class plan directly from batch memory instead of manually tallying paper scripts across a 60-student batch.
 
 ---
 
@@ -71,18 +87,20 @@ Students preparing for Madhyamik, HS, WBJEE, JEE, NEET, and placements repeat th
 
 ![SmritiX Architecture](./docs/architecture.png)
 
+Source diagram: [`docs/architecture.svg`](./docs/architecture.svg).
+
 ---
 
 ## Project structure
 
-- `src/memory/memory.ts` — Single Geniffy gateway module (only module importing `geniffy`)
-- `src/server/roster.ts` — Demo student/teacher accounts, pseudonymous codes, signed cookie auth, `Origin`/`Host` validation
-- `src/server/tutor.ts` — `@google/genai` Interactions API diagnosis, syllabus-aware opener, class planner, and deterministic fallback
-- `src/app/` — Bilingual React + Tailwind UI (Student Home, Practice, Mastery Map, What do you remember?, Teacher Dashboard, `/demo`)
-- `data/questionBank.ts` — Bilingual English & Bengali seed question bank and batch syllabus text
-- `server.ts` — Express server with `trust proxy`, production `SESSION_SECRET` guard, and Vite / static serving
-- `scripts/` — `spike_events.ts`, `seed.ts`, and `verify_geniffy.ts`
-- `tests/memory.test.ts` — Automated round-trip memory test
+- [`src/memory/memory.ts`](./src/memory/memory.ts) — Single Geniffy gateway module (only file importing `geniffy`)
+- [`src/server/tutor.ts`](./src/server/tutor.ts) — Gemini Interactions API (`GEMINI_MODEL`, default `gemini-flash-latest`), per-serve option shuffling, variant validator, closed misconception diagnosis, and class planner
+- [`src/server/roster.ts`](./src/server/roster.ts) — Demo accounts, signed `HttpOnly` cookie sessions, `Origin`/`Host` guard, `DEMO_MODE` / `ALLOW_BEARER` env guards
+- [`data/questionBank.ts`](./data/questionBank.ts) — 44 bilingual English & Bengali questions + syllabus seed text
+- [`src/app/`](./src/app/) — Bilingual React + Tailwind UI (Student Home, Practice, Mastery Map, Memory, Teacher Dashboard, `/demo`)
+- [`server.ts`](./server.ts) — Express API + Vite dev / production static serving with startup Gemini self-test and JSON `/api/*` 404 handler
+- [`scripts/`](./scripts/) — `start-prod.ts`, `seed.ts`, `verify_geniffy.ts`, `spike_events.ts`
+- [`tests/memory.test.ts`](./tests/memory.test.ts) — Offline unit + shuffle/validation/i18n/auth + Geniffy integration tests
 
 ---
 
@@ -90,42 +108,46 @@ Students preparing for Madhyamik, HS, WBJEE, JEE, NEET, and placements repeat th
 
 1. **Install dependencies**:
    ```bash
-   npm install
+   npm ci
    ```
-2. **Configure environment variables** (copy `.env.example` to `.env`, never commit `.env`):
+2. **Configure environment variables** (copy `.env.example` to `.env`; never commit `.env`):
    ```bash
    GENIFFY_API_KEY="your_geniffy_api_key"
    GEMINI_API_KEY="your_gemini_api_key"
+   GEMINI_MODEL="gemini-flash-latest"
    SESSION_SECRET="replace_with_random_32_char_secret_in_production"
+   DEMO_MODE="true"
+   ALLOW_BEARER="false"
    ```
+   > By default when `DEMO_MODE` or `ALLOW_BEARER` are unset, both are enabled in development preview (`NODE_ENV !== "production"`) and strictly disabled in `NODE_ENV=production` unless explicitly set to `"true"`.
 3. **Start the app**:
    ```bash
    npm run dev
    ```
-   Open `http://localhost:3000` (and `http://localhost:3000/demo` for seed/reset controls).
-4. **Seed demo data & run verification**:
+   Open `http://localhost:3000` (and sign in as Teacher to access `/demo` seed/reset controls).
+4. **Run automated checks**:
    ```bash
-   npm run seed:demo
-   npm run verify:geniffy
+   npm run lint
    npm run test:memory
+   npm run spike:geniffy
+   npm run verify:geniffy
    ```
 
 ### Deploying to Render or Railway
 
-- Included manifests: [`render.yaml`](./render.yaml) and [`railway.toml`](./railway.toml).
-- Build command: `npm install && npm run build`
-- Start command: `npm start` (runs `NODE_ENV=production tsx server.ts` with `app.set('trust proxy', 1)`).
-- Set `GENIFFY_API_KEY`, `GEMINI_API_KEY`, `SESSION_SECRET` (required in production), and `NODE_ENV=production` in your host dashboard.
-- **Note on free hosting**: Free-tier instances on Render or Railway sleep when idle. Open the live URL 30–60 seconds before recording or starting a live demo so the container is warm.
+- Deployment configs: [`render.yaml`](./render.yaml) (service `smritix`) and [`railway.toml`](./railway.toml).
+- Build command: `npm ci && npm run build`
+- Start command: `npm start` (cross-platform [`scripts/start-prod.ts`](./scripts/start-prod.ts) setting `NODE_ENV=production`)
+- Required production env vars: `GENIFFY_API_KEY`, `GEMINI_API_KEY`, `SESSION_SECRET` (min 16 chars; server refuses to boot in production without it), and optional `GEMINI_MODEL` (`gemini-flash-latest`). Set `DEMO_MODE=true` only if demo seed/reset endpoints should be enabled in production.
 
 ---
 
 ## Tech stack
 
-- **Memory**: Geniffy (`geniffy` TypeScript SDK)
-- **AI**: Google Gemini Interactions API (`@google/genai`, `gemini-4-hydrogen`) with deterministic fallback
+- **Memory**: Geniffy (`geniffy` TypeScript SDK v0.8.0)
+- **AI**: Google Gemini Interactions API (`@google/genai`, configurable `GEMINI_MODEL`, default `gemini-flash-latest`) with deterministic offline fallback
 - **Backend**: Node.js, Express, TypeScript (`tsx`)
-- **Frontend**: React 19, Vite, Tailwind CSS v4 (`Plus Jakarta Sans`, `DM Sans`, `Noto Sans Bengali`)
+- **Frontend**: React 19, Vite 8, Tailwind CSS v4 (`Plus Jakarta Sans`, `DM Sans`, `Noto Sans Bengali`)
 
 ---
 
@@ -133,12 +155,8 @@ Students preparing for Madhyamik, HS, WBJEE, JEE, NEET, and placements repeat th
 
 | Role | Name | GitHub |
 | :--- | :--- | :--- |
-| Team Lead | **Snigdha Sarkar** | `<link>` |
-| Member 2 | **Khurram Mahmood** | `<link>` |
-| Member 3 | `<name>` | `<link>` |
-| Member 4 | `<name>` | `<link>` |
-| Member 5 | `<name>` | `<link>` |
-| Member 6 | `<name>` | `<link>` |
+| Team Lead | **Snigdha Sarkar** | https://github.com/snix2007 |
+| Member 2 | **Khurram Mahmood** | https://github.com/khurram6790 |
 
 ---
 
@@ -147,8 +165,8 @@ Students preparing for Madhyamik, HS, WBJEE, JEE, NEET, and placements repeat th
 - [x] Working live demo URL (https://smritix.ai.studio/)
 - [x] Source code in repository
 - [x] Studio1 README with file links and architecture diagram
-- [ ] 3-minute demo video showing save, return, retrieve, and continue
-- [ ] Slides PDF
+- [ ] 3-minute demo video (`<video-link>` placeholder in Demo table)
+- [ ] Final Slides PDF (placeholder currently at [docs/slides.pdf](./docs/slides.pdf) — user uploading manually)
 - [ ] Developer feedback form submitted: https://forms.gle/mLqomeCAViCzQPEN7
 
 ---

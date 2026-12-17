@@ -21,7 +21,14 @@ import {
   user_space_name,
   type StudentAttemptRecord,
 } from "../src/memory/memory.ts";
-import { chooseNextQuestion } from "../src/server/tutor.ts";
+import {
+  chooseNextQuestion,
+  deterministicClassifyMisconception,
+  sanitizeQuestionForClient,
+  validateGeneratedVariantCandidate,
+} from "../src/server/tutor.ts";
+import { isBearerAllowed, isDemoModeEnabled } from "../src/server/roster.ts";
+import { UI_TEXT } from "../src/app/i18n.ts";
 
 test("memory module constants and structured batch event formatting", () => {
   assert.equal(MASTERY_STREAK_THRESHOLD, 2);
@@ -80,6 +87,147 @@ test("question bank has >= 8 bilingual questions per topic with stable IDs and 3
         `Expected >= 3 variants for ${topic.topicEn}::${miscId}, got ${count}`,
       );
     }
+  }
+});
+
+test("200-serve option shuffle covers every position <= 40% each and strips correctOptionId pre-submit", () => {
+  const sampleQ = SEED_QUESTIONS[0];
+  const positionCounts = [0, 0, 0, 0];
+
+  for (let i = 1; i <= 200; i++) {
+    const userId = `student_dist_${i % 17}`;
+    const sanitized = sanitizeQuestionForClient(sampleQ, {
+      userId,
+      serveCounter: i,
+    });
+
+    assert.equal("correctOptionId" in sanitized, false);
+    assert.equal("correctAnswerText" in sanitized, false);
+    assert.equal("explanationEn" in sanitized, false);
+    assert.equal(sanitized.options.length, 4);
+
+    const pos = sanitized.options.findIndex((o) => o.id === sampleQ.correctOptionId);
+    assert.ok(pos >= 0 && pos < 4);
+    positionCounts[pos] += 1;
+  }
+
+  for (let pos = 0; pos < 4; pos++) {
+    assert.ok(
+      positionCounts[pos] > 0,
+      `Expected correct answer at option slot ${pos} at least once in 200 serves`,
+    );
+    assert.ok(
+      positionCounts[pos] <= 80,
+      `Slot ${pos} received ${positionCounts[pos]}/200 (>40%) correct answers`,
+    );
+  }
+});
+
+test("validateGeneratedVariantCandidate rejects bad fraction math, duplicate prompts, and duplicate options", () => {
+  const pool = SEED_QUESTIONS.filter((q) => q.topic === "Fractions");
+  const validCandidate = {
+    promptEn: "Compute the exact sum: 2/5 + 1/4",
+    promptBn: "সঠিক যোগফল নির্ণয় করো: ২/৫ + ১/৪",
+    optionAEn: "13/20",
+    optionABn: "১৩/২০",
+    optionBEn: "3/9",
+    optionBBn: "৩/৯",
+    optionCEn: "3/20",
+    optionCBn: "৩/২০",
+    optionDEn: "1/3",
+    optionDBn: "১/৩",
+    explanationEn: "LCM of 5 and 4 is 20, so 8/20 + 5/20 = 13/20.",
+    explanationBn: "৫ ও ৪-এর ল.সা.গু. ২০, তাই ৮/২০ + ৫/২০ = ১৩/২০।",
+  };
+  assert.equal(validateGeneratedVariantCandidate(validCandidate, pool), true);
+
+  // Reject wrong fraction sum
+  assert.equal(
+    validateGeneratedVariantCandidate(
+      { ...validCandidate, optionAEn: "3/9" },
+      pool,
+    ),
+    false,
+  );
+
+  // Reject duplicate options
+  assert.equal(
+    validateGeneratedVariantCandidate(
+      { ...validCandidate, optionCEn: "13/20" },
+      pool,
+    ),
+    false,
+  );
+
+  // Reject duplicate prompt from bank
+  assert.equal(
+    validateGeneratedVariantCandidate(
+      { ...validCandidate, promptEn: pool[0].promptEn },
+      pool,
+    ),
+    false,
+  );
+});
+
+test("unmatched wrong answers fall back cleanly to unclassified misconception id", () => {
+  const sampleQ = SEED_QUESTIONS.find((q) => q.id === "q_frac_add_1")!;
+  const neutralWrongOpt = sampleQ.options.find(
+    (o) => o.id !== sampleQ.correctOptionId && !o.likelyMisconceptionId,
+  );
+  const misc = deterministicClassifyMisconception(
+    sampleQ,
+    neutralWrongOpt,
+    "Just guessed randomly",
+    false,
+  );
+  assert.equal(misc, "unclassified");
+});
+
+test("EN and BN UI_TEXT dictionaries maintain 100% recursive key parity", () => {
+  function collectKeys(obj: unknown, prefix = ""): string[] {
+    if (Array.isArray(obj)) {
+      return [`${prefix}[${obj.length}]`];
+    }
+    if (obj && typeof obj === "object") {
+      return Object.keys(obj)
+        .sort()
+        .flatMap((k) =>
+          collectKeys((obj as Record<string, unknown>)[k], prefix ? `${prefix}.${k}` : k),
+        );
+    }
+    return [prefix];
+  }
+
+  assert.deepEqual(collectKeys(UI_TEXT.en), collectKeys(UI_TEXT.bn));
+});
+
+test("DEMO_MODE and ALLOW_BEARER default to enabled in dev and disabled in production", () => {
+  const prevEnv = process.env.NODE_ENV;
+  const prevDemo = process.env.DEMO_MODE;
+  const prevBearer = process.env.ALLOW_BEARER;
+
+  try {
+    delete process.env.DEMO_MODE;
+    delete process.env.ALLOW_BEARER;
+
+    process.env.NODE_ENV = "development";
+    assert.equal(isDemoModeEnabled(), true);
+    assert.equal(isBearerAllowed(), true);
+
+    process.env.NODE_ENV = "production";
+    assert.equal(isDemoModeEnabled(), false);
+    assert.equal(isBearerAllowed(), false);
+
+    process.env.DEMO_MODE = "true";
+    process.env.ALLOW_BEARER = "true";
+    assert.equal(isDemoModeEnabled(), true);
+    assert.equal(isBearerAllowed(), true);
+  } finally {
+    process.env.NODE_ENV = prevEnv;
+    if (prevDemo === undefined) delete process.env.DEMO_MODE;
+    else process.env.DEMO_MODE = prevDemo;
+    if (prevBearer === undefined) delete process.env.ALLOW_BEARER;
+    else process.env.ALLOW_BEARER = prevBearer;
   }
 });
 

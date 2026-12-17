@@ -1604,6 +1604,11 @@ export function getMisconceptionLabel(
   lang: LanguageCode,
 ): string {
   const normalized = normalizeMisconceptionId(misconceptionId);
+  if (normalized === "unclassified") {
+    return lang === "bn"
+      ? "অনির্ধারিত ধারণাগত ত্রুটি"
+      : "Unclassified conceptual slip";
+  }
   const match = SEED_QUESTIONS.find(
     (q) =>
       q.targetMisconceptionId === normalized ||
@@ -1613,4 +1618,25 @@ export function getMisconceptionLabel(
     return normalized.replace(/_/g, " ");
   }
   return lang === "bn" ? match.misconceptionLabelBn : match.misconceptionLabelEn;
+}
+
+export function getTopicMisconceptions(topic: string): Array<{
+  id: string;
+  labelEn: string;
+  labelBn: string;
+}> {
+  const seen = new Map<
+    string,
+    { id: string; labelEn: string; labelBn: string }
+  >();
+  for (const q of SEED_QUESTIONS) {
+    if (q.topic === topic && !seen.has(q.targetMisconceptionId)) {
+      seen.set(q.targetMisconceptionId, {
+        id: q.targetMisconceptionId,
+        labelEn: q.misconceptionLabelEn,
+        labelBn: q.misconceptionLabelBn,
+      });
+    }
+  }
+  return Array.from(seen.values());
 }

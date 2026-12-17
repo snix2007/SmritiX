@@ -63,8 +63,17 @@ export interface StudentOverviewDto {
   timeline: StudentAttemptDto[];
 }
 
+export type ClientPracticeQuestionDto = Omit<
+  SeedQuestion,
+  | "correctOptionId"
+  | "correctAnswerText"
+  | "explanationEn"
+  | "explanationBn"
+  | "likelyMisconceptionId"
+>;
+
 export interface PracticeStartDto {
-  question: SeedQuestion | null;
+  question: ClientPracticeQuestionDto | null;
   exhausted: boolean;
   totalInTopic: number;
   servedCount: number;
@@ -77,6 +86,7 @@ export interface PracticeStartDto {
 
 export interface PracticeSubmitDto {
   correct: boolean;
+  correctOptionId: string;
   misconceptionId: string;
   misconceptionLabel: string;
   feedbackText: string;
@@ -86,6 +96,19 @@ export interface PracticeSubmitDto {
   state: MisconceptionStateDto;
   masteredNow: boolean;
   previousMemoryCorrected: boolean;
+}
+
+export interface DemoJobDto {
+  id: string;
+  action: "seed" | "reset";
+  status: "idle" | "running" | "done" | "error";
+  completedSteps: number;
+  totalSteps: number;
+  percent: number;
+  currentStepLabel: string;
+  message: string;
+  error?: string;
+  updatedAt: string;
 }
 
 export interface RememberDto {
@@ -200,7 +223,8 @@ async function request<T>(path: string, opts: RequestInit = {}): Promise<T> {
 export const api = {
   getDemoAccounts: () =>
     request<{ accounts: DemoAccountSummary[] }>("/api/auth/demo-accounts"),
-  getCurrentUser: () => request<{ user: DemoAccountSummary }>("/api/auth/me"),
+  getCurrentUser: () =>
+    request<{ user: DemoAccountSummary; demoMode?: boolean }>("/api/auth/me"),
   loginDemo: async (accountId: string) => {
     const res = await request<{
       user: DemoAccountSummary;
@@ -211,6 +235,8 @@ export const api = {
     });
     if (res.sessionToken) {
       setStoredSessionToken(res.sessionToken);
+    } else {
+      setStoredSessionToken(null);
     }
     return { user: res.user };
   },
@@ -271,12 +297,14 @@ export const api = {
       method: "POST",
       body: JSON.stringify(params),
     }),
+  getDemoStatus: () =>
+    request<{ demoMode: boolean; job: DemoJobDto }>("/api/demo/status"),
   seedDemo: () =>
-    request<{ seeded: boolean; studentsSeeded: number }>("/api/demo/seed", {
+    request<{ accepted: boolean; job: DemoJobDto }>("/api/demo/seed", {
       method: "POST",
     }),
   resetDemo: () =>
-    request<{ reset: boolean; clearedStudents: number }>("/api/demo/reset", {
+    request<{ accepted: boolean; job: DemoJobDto }>("/api/demo/reset", {
       method: "POST",
     }),
 };

@@ -131,7 +131,21 @@ export const DEMO_ACCOUNTS: DemoAccount[] = [
 ];
 
 export const SESSION_COOKIE_NAME = "smriti_session";
-const DEV_SESSION_SECRET = "smriti-tutor-dev-session-secret-2026-fixed";
+const DEV_SESSION_SECRET = "smritix-dev-session-secret-2026-fixed";
+
+export function isDemoModeEnabled(): boolean {
+  const raw = process.env.DEMO_MODE?.trim().toLowerCase();
+  if (raw === "true") return true;
+  if (raw === "false") return false;
+  return process.env.NODE_ENV !== "production";
+}
+
+export function isBearerAllowed(): boolean {
+  const raw = process.env.ALLOW_BEARER?.trim().toLowerCase();
+  if (raw === "true") return true;
+  if (raw === "false") return false;
+  return process.env.NODE_ENV !== "production";
+}
 
 export function resolveSessionSecret(): string {
   const envSecret = process.env.SESSION_SECRET?.trim();
@@ -240,9 +254,11 @@ export function extractSessionUser(req: Request): DemoAccount | null {
     }
   }
 
-  const authHeader = req.headers.authorization;
-  if (authHeader && authHeader.startsWith("Bearer ")) {
-    return verifySessionToken(authHeader.slice("Bearer ".length).trim());
+  if (isBearerAllowed()) {
+    const authHeader = req.headers.authorization;
+    if (authHeader && authHeader.startsWith("Bearer ")) {
+      return verifySessionToken(authHeader.slice("Bearer ".length).trim());
+    }
   }
 
   return null;

@@ -363,7 +363,7 @@ export function PracticeView({
               {session.question.options.map((opt) => {
                 const isSelected = selectedOption === opt.id;
                 const isCorrectOpt =
-                  result && opt.id === session.question?.correctOptionId;
+                  result && opt.id === result.correctOptionId;
                 const isWrongSelected =
                   result && isSelected && !result.correct;
 
@@ -482,10 +482,23 @@ export function PracticeView({
                       </span>
                     </div>
 
-                    <span className="inline-flex items-center gap-1 text-xs font-bold text-emerald-800 dark:text-emerald-300">
-                      <Check className="w-3.5 h-3.5" />
-                      <span>{t.practice.savedState}</span>
-                    </span>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span
+                        className={`inline-flex items-center px-2.5 py-0.5 rounded-full border text-xs font-semibold ${
+                          result.usedFallback
+                            ? "bg-amber-100 dark:bg-amber-900/50 border-amber-300 dark:border-amber-700 text-amber-900 dark:text-amber-100"
+                            : "bg-teal-100 dark:bg-teal-900/50 border-teal-300 dark:border-teal-700 text-teal-900 dark:text-teal-100"
+                        }`}
+                      >
+                        {result.usedFallback
+                          ? t.practice.offlineMode
+                          : t.practice.aiAssisted}
+                      </span>
+                      <span className="inline-flex items-center gap-1 text-xs font-bold text-emerald-800 dark:text-emerald-300">
+                        <Check className="w-3.5 h-3.5" />
+                        <span>{t.practice.savedState}</span>
+                      </span>
+                    </div>
                   </div>
 
                   <p className="text-base mt-2 leading-relaxed">
@@ -507,9 +520,22 @@ export function PracticeView({
                       <StatusChip status={result.state.status} lang={lang} />
                     </div>
                     {result.masteredNow && (
-                      <p className="font-bold text-emerald-800 dark:text-emerald-200 pt-1">
-                        {t.practice.masteredBanner}
-                      </p>
+                      <div className="pt-1 flex flex-wrap items-center gap-2">
+                        <p className="font-bold text-emerald-800 dark:text-emerald-200">
+                          {t.practice.masteredBanner}
+                        </p>
+                        <span
+                          className={`inline-flex items-center px-2.5 py-0.5 rounded-full border text-xs font-semibold ${
+                            result.previousMemoryCorrected
+                              ? "bg-emerald-100 dark:bg-emerald-900/60 border-emerald-300 dark:border-emerald-700 text-emerald-900 dark:text-emerald-100"
+                              : "bg-amber-100 dark:bg-amber-900/60 border-amber-300 dark:border-amber-700 text-amber-900 dark:text-amber-100"
+                          }`}
+                        >
+                          {result.previousMemoryCorrected
+                            ? t.practice.memoryUpdated
+                            : t.practice.memoryUpdatePending}
+                        </span>
+                      </div>
                     )}
                   </div>
                 </div>

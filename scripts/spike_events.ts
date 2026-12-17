@@ -20,7 +20,7 @@ async function runSpike() {
   const apiKey = process.env.GENIFFY_API_KEY?.trim();
   if (!apiKey) {
     console.log("SKIP: GENIFFY_API_KEY is not set in environment.");
-    console.log("Design summary: Smriti Tutor uses Geniffy verbatim files (/events/<studentCode>/<evtId>.txt) alongside semantic learning so exact counts never break from LLM deduplication, and removes one student's events via files.deletePrefix + sources.deleteLabelled.");
+    console.log("Design summary: SmritiX uses consolidated Geniffy verbatim files (/events/<studentCode>.txt) alongside semantic learning so exact counts never break from LLM deduplication, and removes one student's events via files.deletePrefix + sources.deleteLabelled.");
     process.exit(0);
   }
 
@@ -61,7 +61,7 @@ async function runSpike() {
       `memories.list() total=${listed.total}, unparaphrased EVENT lines=${rawEventMatches.length}/5`,
     );
 
-    console.log("--- Part B: Verbatim Geniffy event files (/events/<studentCode>/<evtId>.txt) ---");
+    console.log("--- Part B: Consolidated verbatim Geniffy event files (/events/<studentCode>.txt) ---");
     for (let i = 1; i <= 5; i++) {
       await record_batch_event(spikeCode, {
         misconceptionId: "adds_denominators",

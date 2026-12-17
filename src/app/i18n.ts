@@ -98,6 +98,10 @@ export const UI_TEXT = {
         "Great work! Switch to another topic, check your Mastery Map, or practice this set again.",
       practiceAgainBtn: "Practice set again",
       viewMasteryBtn: "Review Mastery Map",
+      aiAssisted: "AI-assisted",
+      offlineMode: "Offline tutor mode",
+      memoryUpdated: "Memory updated",
+      memoryUpdatePending: "Memory update pending",
     },
     mastery: {
       heading: "Mastery Map",
@@ -170,8 +174,21 @@ export const UI_TEXT = {
       resetSuccess:
         "All demo student spaces and the batch space have been cleared.",
       scriptHeading: "5-Step Walkthrough",
+      teacherOnlyNote:
+        "Demo seed and reset tools are restricted to the Teacher account.",
+      disabledInProd:
+        "Demo controls are disabled in production unless DEMO_MODE=true.",
+      confirmSeedTitle: "Reset and seed demo batch?",
+      confirmSeedBody:
+        "This clears existing demo records, seeds 9 peer students cleanly, and leaves Aarav Sen (STU-01) fresh for the live walkthrough.",
+      confirmResetTitle: "Reset all demo accounts?",
+      confirmResetBody:
+        "This permanently erases all demo student spaces and the batch space.",
+      confirmActionBtn: "Confirm",
+      cancelBtn: "Cancel",
+      progressLabel: "Progress",
       steps: [
-        "1. Reset or seed demo data here, then sign in as Aarav Sen (STU-01) and open Fractions.",
+        "1. Sign in as Teacher and run 'Seed test data' (keeps Aarav Sen STU-01 clean), then sign in as Aarav Sen (STU-01) and open Fractions.",
         "2. Answer 1/2 + 1/3 = 2/5 with 'I added the tops and the bottoms' to record an open misconception.",
         "3. Refresh or reopen Practice -> SmritiX targets that exact misconception without repeating questions.",
         "4. Answer 2 distinct follow-up fraction questions correctly -> Misconception becomes Mastered and leaves the opener.",
@@ -261,6 +278,10 @@ export const UI_TEXT = {
         "দারুণ কাজ! অন্য একটি বিষয় বেছে নাও, দক্ষতার মানচিত্র দেখো অথবা পুনরায় অনুশীলন করো।",
       practiceAgainBtn: "সেটটি আবার অনুশীলন করো",
       viewMasteryBtn: "দক্ষতার মানচিত্র দেখো",
+      aiAssisted: "AI-assisted",
+      offlineMode: "Offline tutor mode",
+      memoryUpdated: "স্মৃতি আপডেট হয়েছে",
+      memoryUpdatePending: "স্মৃতি আপডেট অপেক্ষমাণ",
     },
     mastery: {
       heading: "দক্ষতার মানচিত্র",
@@ -330,8 +351,21 @@ export const UI_TEXT = {
       seedSuccess: "ডেমো সিলেবাস ও ১০ জন শিক্ষার্থীর তথ্য সংরক্ষিত হয়েছে।",
       resetSuccess: "সব ডেমো শিক্ষার্থী ও ব্যাচের স্মৃতি মুছে ফেলা হয়েছে।",
       scriptHeading: "৫ ধাপের ডেমো নির্দেশিকা",
+      teacherOnlyNote:
+        "ডেমো সিড ও রিসেট শুধুমাত্র শিক্ষক অ্যাকাউন্টের জন্য সংরক্ষিত।",
+      disabledInProd:
+        "প্রোডাকশনে DEMO_MODE=true ছাড়া ডেমো নিয়ন্ত্রণ বন্ধ থাকে।",
+      confirmSeedTitle: "ডেমো ব্যাচ রিসেট ও সিড করবেন?",
+      confirmSeedBody:
+        "এটি আগের ডেমো ডেটা মুছে ৯ জন সহপাঠী সিড করবে এবং লাইভ ডেমোর জন্য Aarav Sen (STU-01)-কে পরিষ্কার রাখবে।",
+      confirmResetTitle: "সব ডেমো অ্যাকাউন্ট রিসেট করবেন?",
+      confirmResetBody:
+        "এটি সব ডেমো শিক্ষার্থী ও ব্যাচের স্মৃতি স্থায়ীভাবে মুছে ফেলবে।",
+      confirmActionBtn: "নিশ্চিত করুন",
+      cancelBtn: "বাতিল",
+      progressLabel: "অগ্রগতি",
       steps: [
-        "১. এখানে ডেটা রিসেট বা সিড করুন, তারপর Aarav Sen হিসেবে প্রবেশ করে ভগ্নাংশ খুলুন।",
+        "১. শিক্ষক হিসেবে প্রবেশ করে 'টেস্ট ডেটা সিড' চালান (Aarav Sen STU-01 পরিষ্কার থাকবে), তারপর Aarav Sen হিসেবে ভগ্নাংশ খুলুন।",
         "২. ১/২ + ১/৩ = ২/৫ উত্তর দিয়ে 'লব ও হর যোগ করেছি' লিখুন।",
         "৩. পেজ রিলোড বা আবার অনুশীলন খুললে SmritiX ঠিক ওই ভুল থেকেই নতুন প্রশ্ন দেবে।",
         "৪. পরপর ২টি ভিন্ন প্রশ্নের সঠিক উত্তর দিলে ভুলটি 'আয়ত্ত' হবে ও ওপেনারে আসবে না।",

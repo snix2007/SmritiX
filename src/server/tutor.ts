@@ -4,8 +4,10 @@ import {
   SEED_QUESTIONS,
   TOPICS_CATALOG,
   getMisconceptionLabel,
+  getTopicMisconceptions,
   normalizeMisconceptionId,
   type LanguageCode,
+  type QuestionOption,
   type SeedQuestion,
 } from "../../data/questionBank.ts";
 import {
@@ -24,11 +26,53 @@ import {
 let sharedAiClient: GoogleGenAI | null = null;
 let lastKeyFingerprint = "";
 let geminiCooldownUntil = 0;
+let loggedFirstFailure = false;
+let firstFailureReason: string | null = null;
+let geminiStartupOk = false;
+
+const serveCounters = new Map<string, number>();
 
 const GEMINI_REQUEST_OPTIONS = {
   timeout: 4500,
   maxRetries: 0,
 } as const;
+
+export interface ClientPracticeOption {
+  id: string;
+  textEn: string;
+  textBn: string;
+}
+
+export interface ClientPracticeQuestion {
+  id: string;
+  question_id: string;
+  subject: string;
+  subjectBn: string;
+  topic: string;
+  topicBn: string;
+  examTag: string;
+  promptEn: string;
+  promptBn: string;
+  options: ClientPracticeOption[];
+}
+
+export function getGeminiModelId(): string {
+  return process.env.GEMINI_MODEL?.trim() || "gemini-flash-latest";
+}
+
+export function getGeminiHealth(): {
+  configured: boolean;
+  ok: boolean;
+  model: string;
+  firstFailureReason: string | null;
+} {
+  return {
+    configured: Boolean(process.env.GEMINI_API_KEY?.trim()),
+    ok: geminiStartupOk,
+    model: getGeminiModelId(),
+    firstFailureReason,
+  };
+}
 
 function getAiClient(): GoogleGenAI | null {
   const key = process.env.GEMINI_API_KEY?.trim();
@@ -58,8 +102,60 @@ function handleGeminiFailure(err: unknown): void {
     typeof err === "object" && err !== null && "statusCode" in err
       ? (err as { statusCode?: number }).statusCode
       : undefined;
+  const message =
+    err instanceof Error
+      ? err.message
+      : typeof err === "string"
+        ? err
+        : "Unknown Gemini error";
+
+  if (!loggedFirstFailure) {
+    loggedFirstFailure = true;
+    firstFailureReason = `${status ?? statusCode ?? "ERR"}: ${message.slice(0, 180)}`;
+    console.warn(
+      `[gemini] First call failed (model=${getGeminiModelId()}); offline tutor fallback active: ${firstFailureReason}`,
+    );
+  }
+
   if (status === 429 || statusCode === 429) {
     geminiCooldownUntil = Date.now() + 60_000;
+  }
+}
+
+export async function runGeminiStartupSelfTest(): Promise<boolean> {
+  const model = getGeminiModelId();
+  const key = process.env.GEMINI_API_KEY?.trim();
+  if (!key) {
+    geminiStartupOk = false;
+    console.log(`[gemini] Startup self-test skipped: GEMINI_API_KEY unset (model=${model}).`);
+    return false;
+  }
+
+  try {
+    const ai = getAiClient();
+    if (!ai) {
+      geminiStartupOk = false;
+      return false;
+    }
+    const res = await ai.interactions.create(
+      {
+        model,
+        input: "Reply with OK.",
+        generation_config: { thinking_level: "low" },
+        store: false,
+      },
+      { timeout: 6000, maxRetries: 0 },
+    );
+    const answered = Boolean(res.output_text?.trim());
+    geminiStartupOk = answered;
+    console.log(
+      `[gemini] Startup self-test ${answered ? "PASSED" : "EMPTY"} (model=${model}).`,
+    );
+    return answered;
+  } catch (err) {
+    geminiStartupOk = false;
+    handleGeminiFailure(err);
+    return false;
   }
 }
 
@@ -86,6 +182,64 @@ function buildMemorySystemInstruction(
 
 function normalizePromptText(text: string): string {
   return text.toLowerCase().replace(/\s+/g, " ").trim();
+}
+
+export function nextServeCounter(userId: string, questionId: string): number {
+  const key = `${userId}::${questionId}`;
+  const next = (serveCounters.get(key) || 0) + 1;
+  serveCounters.set(key, next);
+  return next;
+}
+
+export function shuffleQuestionOptions(
+  options: QuestionOption[],
+  seedParams: { userId: string; questionId: string; serveCounter: number },
+): QuestionOption[] {
+  const copy = [...options];
+  const digest = crypto
+    .createHash("sha256")
+    .update(
+      `${seedParams.userId}::${seedParams.questionId}::${seedParams.serveCounter}`,
+    )
+    .digest();
+
+  for (let i = copy.length - 1; i > 0; i--) {
+    const offset = ((copy.length - 1 - i) * 4) % (digest.length - 4);
+    const rand = digest.readUInt32BE(offset);
+    const j = rand % (i + 1);
+    const tmp = copy[i];
+    copy[i] = copy[j];
+    copy[j] = tmp;
+  }
+  return copy;
+}
+
+export function sanitizeQuestionForClient(
+  question: SeedQuestion,
+  seedParams: { userId: string; serveCounter: number },
+): ClientPracticeQuestion {
+  const shuffled = shuffleQuestionOptions(question.options, {
+    userId: seedParams.userId,
+    questionId: question.id,
+    serveCounter: seedParams.serveCounter,
+  });
+
+  return {
+    id: question.id,
+    question_id: question.question_id,
+    subject: question.subject,
+    subjectBn: question.subjectBn,
+    topic: question.topic,
+    topicBn: question.topicBn,
+    examTag: question.examTag,
+    promptEn: question.promptEn,
+    promptBn: question.promptBn,
+    options: shuffled.map((o) => ({
+      id: o.id,
+      textEn: o.textEn,
+      textBn: o.textBn,
+    })),
+  };
 }
 
 export function chooseNextQuestion(params: {
@@ -168,6 +322,126 @@ export function chooseNextQuestion(params: {
   return { question: unseen[0], targetedMisconception: null, exhausted: false };
 }
 
+function gcd(a: number, b: number): number {
+  let x = Math.abs(a);
+  let y = Math.abs(b);
+  while (y !== 0) {
+    const t = y;
+    y = x % y;
+    x = t;
+  }
+  return x || 1;
+}
+
+function parseSimpleFraction(raw: string): number | null {
+  const m = raw.trim().match(/^(-?\d+)\s*\/\s*(\d+)/);
+  if (!m) {
+    const n = Number(raw.trim().match(/^-?\d+(?:\.\d+)?/)?.[0]);
+    return Number.isFinite(n) ? n : null;
+  }
+  const num = Number(m[1]);
+  const den = Number(m[2]);
+  if (!den) return null;
+  return num / den;
+}
+
+/**
+ * Sanity-checks generated STEM MCQ variants against obvious math errors,
+ * duplicate options, or duplicate existing questions before accepting them.
+ */
+export function validateGeneratedVariantCandidate(
+  parsed: Record<string, unknown>,
+  existingPool: SeedQuestion[],
+): boolean {
+  const requiredKeys = [
+    "promptEn",
+    "promptBn",
+    "optionAEn",
+    "optionABn",
+    "optionBEn",
+    "optionBBn",
+    "optionCEn",
+    "optionCBn",
+    "optionDEn",
+    "optionDBn",
+    "explanationEn",
+    "explanationBn",
+  ];
+  for (const k of requiredKeys) {
+    if (typeof parsed[k] !== "string" || !parsed[k].trim()) {
+      return false;
+    }
+  }
+
+  const pEn = normalizePromptText(parsed.promptEn as string);
+  const pBn = normalizePromptText(parsed.promptBn as string);
+  if (pEn.length < 8 || pBn.length < 6) {
+    return false;
+  }
+
+  const existingPrompts = new Set(
+    existingPool.map((q) => normalizePromptText(q.promptEn)),
+  );
+  const existingPromptsBn = new Set(
+    existingPool.map((q) => normalizePromptText(q.promptBn)),
+  );
+  if (existingPrompts.has(pEn) || existingPromptsBn.has(pBn)) {
+    return false;
+  }
+
+  const enOpts = [
+    parsed.optionAEn as string,
+    parsed.optionBEn as string,
+    parsed.optionCEn as string,
+    parsed.optionDEn as string,
+  ].map(normalizePromptText);
+  const bnOpts = [
+    parsed.optionABn as string,
+    parsed.optionBBn as string,
+    parsed.optionCBn as string,
+    parsed.optionDBn as string,
+  ].map(normalizePromptText);
+
+  if (new Set(enOpts).size !== 4 || new Set(bnOpts).size !== 4) {
+    return false;
+  }
+
+  // Verify basic fraction arithmetic when prompt matches "a/b +/- c/d"
+  const fracExpr = (parsed.promptEn as string).match(
+    /\b(\d+)\s*\/\s*(\d+)\s*([+-])\s*(\d+)\s*\/\s*(\d+)\b/,
+  );
+  if (fracExpr) {
+    const n1 = Number(fracExpr[1]);
+    const d1 = Number(fracExpr[2]);
+    const op = fracExpr[3];
+    const n2 = Number(fracExpr[4]);
+    const d2 = Number(fracExpr[5]);
+    if (d1 > 0 && d2 > 0) {
+      const expectedNum = op === "+" ? n1 * d2 + n2 * d1 : n1 * d2 - n2 * d1;
+      const expectedDen = d1 * d2;
+      const g = gcd(expectedNum, expectedDen);
+      const expectedVal = expectedNum / g / (expectedDen / g);
+      const candidateVal = parseSimpleFraction(parsed.optionAEn as string);
+      if (candidateVal === null || Math.abs(candidateVal - expectedVal) > 1e-4) {
+        return false;
+      }
+      // Make sure no distractor equals the true value either
+      for (const wrongOpt of [
+        parsed.optionBEn as string,
+        parsed.optionCEn as string,
+        parsed.optionDEn as string,
+      ]) {
+        const wVal = parseSimpleFraction(wrongOpt);
+        if (wVal !== null && Math.abs(wVal - expectedVal) <= 1e-4) {
+          return false;
+        }
+      }
+    }
+  }
+
+  return true;
+}
+
 async function generateFreshVariantForMisconception(params: {
   topic: string;
   target: MisconceptionState;
@@ -182,23 +456,17 @@ async function generateFreshVariantForMisconception(params: {
 
   const topicMeta =
     TOPICS_CATALOG.find((t) => t.topicEn === params.topic) || TOPICS_CATALOG[0];
-  const existingPrompts = new Set(
-    params.existingPool.map((q) => normalizePromptText(q.promptEn)),
-  );
-  const existingPromptsBn = new Set(
-    params.existingPool.map((q) => normalizePromptText(q.promptBn)),
-  );
 
   try {
     const interaction = await ai.interactions.create(
       {
-        model: "gemini-4-hydrogen",
+        model: getGeminiModelId(),
         input: [
           `Create ONE brand-new bilingual multiple-choice variant for topic "${params.topic}" (${topicMeta.examTag}).`,
           `Target misconception ID: ${params.target.misconceptionId}`,
           `Misconception description: ${params.target.misconceptionLabel}`,
           `Use different numbers and wording from these existing prompts: ${params.existingPool.map((q) => q.promptEn).slice(0, 5).join(" | ")}`,
-          "Option 'a' should be the correct answer and option 'b' should represent the targeted misconception slip. Provide complete English and Bengali text.",
+          "Option 'a' MUST be mathematically/scientifically verified correct, and option 'b' must reflect the targeted misconception slip. Options c and d must be distinct wrong distractors. Provide complete English and Bengali text.",
         ].join("\n"),
         system_instruction: buildMemorySystemInstruction(
           params.briefingText,
@@ -250,30 +518,7 @@ async function generateFreshVariantForMisconception(params: {
     if (!raw) return null;
 
     const parsed = JSON.parse(raw) as Record<string, string>;
-    const requiredKeys = [
-      "promptEn",
-      "promptBn",
-      "optionAEn",
-      "optionABn",
-      "optionBEn",
-      "optionBBn",
-      "optionCEn",
-      "optionCBn",
-      "optionDEn",
-      "optionDBn",
-      "explanationEn",
-      "explanationBn",
-    ];
-    for (const k of requiredKeys) {
-      if (typeof parsed[k] !== "string" || !parsed[k].trim()) {
-        return null;
-      }
-    }
-
-    if (
-      existingPrompts.has(normalizePromptText(parsed.promptEn)) ||
-      existingPromptsBn.has(normalizePromptText(parsed.promptBn))
-    ) {
+    if (!validateGeneratedVariantCandidate(parsed, params.existingPool)) {
       return null;
     }
 
@@ -322,7 +567,7 @@ export async function selectPracticeQuestion(params: {
   excludeQuestionIds?: string[];
   resetRotation?: boolean;
 }): Promise<{
-  question: SeedQuestion | null;
+  question: ClientPracticeQuestion | null;
   exhausted: boolean;
   totalInTopic: number;
   servedCount: number;
@@ -365,7 +610,7 @@ export async function selectPracticeQuestion(params: {
     excludeIds: excluded,
   });
 
-  // If the top active misconception ran out of unseen bank variants, ask Gemini for one fresh variant
+  // If the top active misconception ran out of unseen bank variants, ask Gemini for one fresh validated variant
   const topOpenTarget = topicStates.find((s) => s.status === "open") || topicStates[0];
   const syllabusExcerpt =
     batchRecall.briefing ||
@@ -396,55 +641,29 @@ export async function selectPracticeQuestion(params: {
     }
   }
 
+  let clientQuestion: ClientPracticeQuestion | null = null;
   if (pick.question) {
     await record_served_question_id(params.userId, params.topic, pick.question.id);
+    const serveCounter = nextServeCounter(params.userId, pick.question.id);
+    clientQuestion = sanitizeQuestionForClient(pick.question, {
+      userId: params.userId,
+      serveCounter,
+    });
   }
 
+  // Non-blocking templated opener so topic switching & Next question stay instant
   const target = pick.targetedMisconception;
-  const fallbackOpener = pick.exhausted
+  const tutorOpener = pick.exhausted
     ? params.lang === "bn"
       ? `${params.topic} বিষয়ের এই সেটের সব প্রশ্ন অনুশীলন শেষ হয়েছে।`
       : `You have completed every question in this ${params.topic} set.`
     : target
       ? params.lang === "bn"
-        ? `আগের সেশনের একটি ভুল ধারণা (${getMisconceptionLabel(target.misconceptionId, "bn")}) ঝালিয়ে নিতে এই প্রশ্নটি দিলাম।`
-        : `Let us revisit your earlier slip (${getMisconceptionLabel(target.misconceptionId, "en")}) with this targeted question.`
+        ? `আগের সেশনের একটি নির্ণীত ভুল ধারণা (${getMisconceptionLabel(target.misconceptionId, "bn")}) ঝালিয়ে নিতে এই প্রশ্নটি দিলাম।`
+        : `Let us revisit your earlier diagnosed slip (${getMisconceptionLabel(target.misconceptionId, "en")}) with this targeted question.`
       : params.lang === "bn"
         ? `${params.topic} বিষয়ে তোমার বর্তমান ধারণা যাচাই করতে একটি প্রশ্ন দিয়ে শুরু করছি।`
         : `Starting with a quick check on ${params.topic} to see how you approach it.`;
-
-  let tutorOpener = fallbackOpener;
-
-  const ai = getAiClient();
-  if (ai && pick.question) {
-    try {
-      const prompt =
-        params.lang === "bn"
-          ? `Write 1 short encouraging sentence in Bengali (no markdown) introducing this question for topic "${params.topic}". Target misconception: "${target ? target.misconceptionLabel : "diagnostic baseline"}".`
-          : `Write 1 short encouraging sentence in English (no markdown) introducing this question for topic "${params.topic}". Target misconception: "${target ? target.misconceptionLabel : "diagnostic baseline"}".`;
-
-      const interaction = await ai.interactions.create(
-        {
-          model: "gemini-4-hydrogen",
-          input: prompt,
-          system_instruction: buildMemorySystemInstruction(
-            studentRecall.briefing,
-            syllabusExcerpt,
-            "You are SmritiX, a warm bilingual school tutor.",
-          ),
-          generation_config: { thinking_level: "low" },
-          store: false,
-        },
-        GEMINI_REQUEST_OPTIONS,
-      );
-      const generated = interaction.output_text?.trim();
-      if (generated) {
-        tutorOpener = generated;
-      }
-    } catch (err) {
-      handleGeminiFailure(err);
-    }
-  }
 
   const poolIds = new Set(pool.map((q) => q.id));
   const seenInPool = new Set<string>(
@@ -456,7 +675,7 @@ export async function selectPracticeQuestion(params: {
   const servedCount = seenInPool.size;
 
   return {
-    question: pick.question,
+    question: clientQuestion,
     exhausted: pick.exhausted,
     totalInTopic: pool.length,
     servedCount: Math.min(servedCount, pool.length),
@@ -466,6 +685,64 @@ export async function selectPracticeQuestion(params: {
     targetedMisconception: target,
     tutorOpener,
   };
+}
+
+export function deterministicClassifyMisconception(
+  question: SeedQuestion,
+  selectedOption: QuestionOption | undefined,
+  reasoning: string,
+  correct: boolean,
+): string {
+  if (correct) {
+    return question.targetMisconceptionId;
+  }
+  if (selectedOption?.likelyMisconceptionId) {
+    return selectedOption.likelyMisconceptionId;
+  }
+
+  const r = reasoning.toLowerCase();
+  if (question.topic === "Fractions") {
+    if (r.includes("denominator") || r.includes("bottom") || r.includes("হর") || r.includes("লব")) {
+      return question.targetMisconceptionId === "frac_subtract_order"
+        ? "frac_subtract_order"
+        : "frac_add_denominators";
+    }
+    if (r.includes("bigger") || r.includes("larger") || r.includes("বড়")) {
+      return "frac_larger_denominator";
+    }
+  } else if (question.topic === "Algebra") {
+    if (r.includes("2ab") || r.includes("square") || r.includes("বর্গ")) {
+      return "alg_drop_2ab";
+    }
+    if (r.includes("sign") || r.includes("transpose") || r.includes("চিহ্ন")) {
+      return "alg_transpose_sign";
+    }
+    if (r.includes("bracket") || r.includes("minus") || r.includes("বন্ধনী")) {
+      return "alg_negative_distribute";
+    }
+  } else if (question.topic === "Motion") {
+    if (r.includes("average") || r.includes("mean") || r.includes("গড়")) {
+      return "phys_avg_speed_mean";
+    }
+    if (r.includes("zero") || r.includes("acceleration") || r.includes("শূন্য") || r.includes("ত্বরণ")) {
+      return "phys_zero_vel_zero_acc";
+    }
+    if (r.includes("distance") || r.includes("displacement") || r.includes("দূরত্ব") || r.includes("সরণ")) {
+      return "phys_dist_displacement";
+    }
+  } else if (question.topic === "Acids & Reactions") {
+    if (r.includes("dilut") || r.includes("water") || r.includes("লঘু") || r.includes("জল")) {
+      return "chem_dilution_ph";
+    }
+    if (r.includes("ph")) {
+      return "chem_higher_ph_acid";
+    }
+    if (r.includes("gas") || r.includes("hydrogen") || r.includes("গ্যাস")) {
+      return "chem_neutralization_gas";
+    }
+  }
+
+  return "unclassified";
 }
 
 export async function diagnoseAttempt(params: {
@@ -493,21 +770,18 @@ export async function diagnoseAttempt(params: {
   );
   const correct = params.selectedOptionId === params.question.correctOptionId;
 
-  // Deterministic heuristic baseline (always valid & acts as LLM fallback)
-  let misconceptionId = params.question.targetMisconceptionId;
-  if (!correct && selectedOption?.likelyMisconceptionId) {
-    misconceptionId = selectedOption.likelyMisconceptionId;
-  } else if (!correct) {
-    const r = params.reasoning.toLowerCase();
-    if (
-      r.includes("denominator") ||
-      r.includes("bottom") ||
-      r.includes("হর")
-    ) {
-      misconceptionId = "frac_add_denominators";
-    }
-  }
+  const topicWhitelist = getTopicMisconceptions(params.question.topic);
+  const allowedIds = new Set<string>([
+    ...topicWhitelist.map((m) => m.id),
+    "unclassified",
+  ]);
 
+  let misconceptionId = deterministicClassifyMisconception(
+    params.question,
+    selectedOption,
+    params.reasoning,
+    correct,
+  );
   let misconceptionLabel = getMisconceptionLabel(misconceptionId, params.lang);
   let feedbackText = correct
     ? params.lang === "bn"
@@ -530,18 +804,22 @@ export async function diagnoseAttempt(params: {
 
       const syllabusExcerpt = batchRecall.briefing || "";
       const languageName = params.lang === "bn" ? "Bengali (বাংলা)" : "English";
+      const whitelistDesc = topicWhitelist
+        .map((m) => `${m.id}: ${m.labelEn}`)
+        .join(" | ");
 
       const interaction = await ai.interactions.create(
         {
-          model: "gemini-4-hydrogen",
+          model: getGeminiModelId(),
           input: [
             `Topic: ${params.question.topic}`,
             `Question: ${params.question.promptEn}`,
             `Correct answer: ${params.question.correctAnswerText}`,
             `Student's chosen answer: ${answerText} (isCorrect=${correct})`,
             `Student's reasoning: "${params.reasoning}"`,
-            `Default misconception tag: ${misconceptionId} (${params.question.misconceptionLabelEn})`,
-            `Respond in ${languageName} with a concise diagnosed misconception label (or confirmation if correct) and 2-3 supportive sentences explaining the concept.`,
+            `Allowed misconceptionId whitelist for ${params.question.topic}: ${whitelistDesc} | unclassified`,
+            `Heuristic baseline classification: ${misconceptionId}`,
+            `Choose misconceptionId ONLY from the allowed whitelist above (never invent new IDs; use "unclassified" if none fit). Respond in ${languageName} with a concise diagnosed misconception label (or confirmation if correct) and 2-3 supportive sentences explaining the concept.`,
           ].join("\n"),
           system_instruction: buildMemorySystemInstruction(
             studentRecall.briefing,
@@ -556,6 +834,10 @@ export async function diagnoseAttempt(params: {
             schema: {
               type: "object",
               properties: {
+                misconceptionId: {
+                  type: "string",
+                  description: "Must be one of the allowed topic misconceptionId values or unclassified",
+                },
                 misconceptionLabel: {
                   type: "string",
                   description: "Short plain-language label for the diagnosed misconception",
@@ -565,7 +847,7 @@ export async function diagnoseAttempt(params: {
                   description: "2-3 sentence helpful explanation in the requested language",
                 },
               },
-              required: ["misconceptionLabel", "feedbackText"],
+              required: ["misconceptionId", "misconceptionLabel", "feedbackText"],
             },
           },
         },
@@ -575,14 +857,22 @@ export async function diagnoseAttempt(params: {
       const rawJson = interaction.output_text?.trim();
       if (rawJson) {
         const parsed = JSON.parse(rawJson) as {
+          misconceptionId?: string;
           misconceptionLabel?: string;
           feedbackText?: string;
         };
         if (parsed.feedbackText?.trim()) {
           feedbackText = parsed.feedbackText.trim();
         }
-        if (!correct && parsed.misconceptionLabel?.trim()) {
-          misconceptionLabel = parsed.misconceptionLabel.trim();
+        if (!correct && typeof parsed.misconceptionId === "string") {
+          const candidateId = normalizeMisconceptionId(parsed.misconceptionId);
+          if (allowedIds.has(candidateId)) {
+            misconceptionId = candidateId;
+            misconceptionLabel =
+              parsed.misconceptionLabel?.trim() ||
+              getMisconceptionLabel(candidateId, params.lang);
+          }
+          // Otherwise keep deterministic baseline & reject unwhitelisted ID
         }
         usedFallback = false;
       }
@@ -682,7 +972,7 @@ export async function generateClassPlan(params: {
     const languageName = params.lang === "bn" ? "Bengali (বাংলা)" : "English";
     const interaction = await ai.interactions.create(
       {
-        model: "gemini-4-hydrogen",
+        model: getGeminiModelId(),
         input: [
           `Create a practical 40-minute "Plan tomorrow's class" agenda in ${languageName} based on these exact batch mistake clusters:`,
           JSON.stringify(topClusters),

@@ -62,6 +62,7 @@ function RouteFallback() {
 
 export default function App() {
   const [user, setUser] = useState<DemoAccountSummary | null>(null);
+  const [demoMode, setDemoMode] = useState<boolean>(true);
   const [checkingSession, setCheckingSession] = useState(true);
   const [lang, setLang] = useState<Lang>("en");
   const [dark, setDark] = useState(false);
@@ -79,6 +80,9 @@ export default function App() {
       .getCurrentUser()
       .then((res) => {
         setUser(res.user);
+        if (typeof res.demoMode === "boolean") {
+          setDemoMode(res.demoMode);
+        }
         setTab(getInitialTab(res.user.role));
       })
       .catch(() => {
@@ -118,6 +122,14 @@ export default function App() {
         onSignedIn={(signedIn) => {
           setUser(signedIn);
           setTab(getInitialTab(signedIn.role));
+          void api
+            .getCurrentUser()
+            .then((me) => {
+              if (typeof me.demoMode === "boolean") {
+                setDemoMode(me.demoMode);
+              }
+            })
+            .catch(() => undefined);
         }}
       />
     );
@@ -134,7 +146,6 @@ export default function App() {
           { id: "practice", label: t.nav.practice, icon: BookOpenCheck },
           { id: "mastery", label: t.nav.mastery, icon: Map },
           { id: "remember", label: t.nav.remember, icon: Brain },
-          { id: "demo", label: t.nav.demo, icon: FlaskConical },
         ];
 
   return (
@@ -232,7 +243,13 @@ export default function App() {
           {tab === "teacher" && user.role === "teacher" && (
             <TeacherDashboardView lang={lang} />
           )}
-          {tab === "demo" && <DemoHelperView lang={lang} />}
+          {tab === "demo" && (
+            <DemoHelperView
+              lang={lang}
+              userRole={user.role}
+              demoMode={demoMode}
+            />
+          )}
         </Suspense>
       </main>
 
@@ -243,7 +260,7 @@ export default function App() {
       >
         <div
           className={`grid h-16 ${
-            navItems.length === 2 ? "grid-cols-2" : "grid-cols-5"
+            navItems.length === 2 ? "grid-cols-2" : "grid-cols-4"
           }`}
         >
           {navItems.map((item) => {
