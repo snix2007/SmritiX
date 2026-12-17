@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="320" viewBox="0 0 1200 320">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0f172a"/>
+      <stop offset="60%" stop-color="#0f766e"/>
+      <stop offset="100%" stop-color="#115e59"/>
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="320" rx="20" fill="url(#bg)"/>
+  <circle cx="1030" cy="160" r="95" fill="none" stroke="#5eead4" stroke-opacity="0.25" stroke-width="14"/>
+  <circle cx="1030" cy="160" r="95" fill="none" stroke="#2dd4bf" stroke-width="14" stroke-dasharray="430 600" stroke-linecap="round"/>
+  <text x="986" y="170" font-family="sans-serif" font-size="34" font-weight="700" fill="#ffffff">2/2</text>
+  <text x="72" y="108" font-family="sans-serif" font-size="20" font-weight="600" fill="#99f6e4">Studio1 Buildathon 2026 · PS-03</text>
+  <text x="72" y="176" font-family="sans-serif" font-size="56" font-weight="700" fill="#ffffff">SmritiX</text>
+  <text x="72" y="226" font-family="sans-serif" font-size="22" fill="#e2e8f0">AI tutor that remembers students' mistakes and helps them learn better through personalized lessons.</text>
+  <text x="72" y="266" font-family="sans-serif" font-size="18" fill="#cbd5e1">Madhyamik · HS · WBJEE · JEE · NEET · Placements | English &amp; বাংলা</text>
+</svg>

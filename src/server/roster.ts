@@ -1,0 +1,330 @@
+import crypto from "node:crypto";
+import type { NextFunction, Request, Response } from "express";
+
+export type UserRole = "student" | "teacher";
+
+export interface DemoAccount {
+  id: string;
+  studentCode?: string;
+  name: string;
+  email: string;
+  role: UserRole;
+  batchCode: string;
+  batchName: string;
+  examTrack: string;
+}
+
+export const DEFAULT_BATCH_CODE = "madhyamik_2027_a";
+export const DEFAULT_BATCH_NAME = "Madhyamik 2027 · Batch A";
+export const DEMO_BATCH_SIZE = 60;
+
+export const DEMO_ACCOUNTS: DemoAccount[] = [
+  {
+    id: "student_aarav",
+    studentCode: "STU-01",
+    name: "Aarav Sen (Demo)",
+    email: "aarav@demo.smriti",
+    role: "student",
+    batchCode: DEFAULT_BATCH_CODE,
+    batchName: DEFAULT_BATCH_NAME,
+    examTrack: "Madhyamik",
+  },
+  {
+    id: "student_diya",
+    studentCode: "STU-02",
+    name: "Diya Roy (Demo)",
+    email: "diya@demo.smriti",
+    role: "student",
+    batchCode: DEFAULT_BATCH_CODE,
+    batchName: DEFAULT_BATCH_NAME,
+    examTrack: "Madhyamik",
+  },
+  {
+    id: "student_kabya",
+    studentCode: "STU-03",
+    name: "Kabya Mondal (Demo)",
+    email: "kabya@demo.smriti",
+    role: "student",
+    batchCode: DEFAULT_BATCH_CODE,
+    batchName: DEFAULT_BATCH_NAME,
+    examTrack: "HS · WBJEE",
+  },
+  {
+    id: "student_riya",
+    studentCode: "STU-04",
+    name: "Riya Das (Demo)",
+    email: "riya@demo.smriti",
+    role: "student",
+    batchCode: DEFAULT_BATCH_CODE,
+    batchName: DEFAULT_BATCH_NAME,
+    examTrack: "Madhyamik",
+  },
+  {
+    id: "student_sourav",
+    studentCode: "STU-05",
+    name: "Sourav Pal (Demo)",
+    email: "sourav@demo.smriti",
+    role: "student",
+    batchCode: DEFAULT_BATCH_CODE,
+    batchName: DEFAULT_BATCH_NAME,
+    examTrack: "JEE",
+  },
+  {
+    id: "student_anisha",
+    studentCode: "STU-06",
+    name: "Anisha Saha (Demo)",
+    email: "anisha@demo.smriti",
+    role: "student",
+    batchCode: DEFAULT_BATCH_CODE,
+    batchName: DEFAULT_BATCH_NAME,
+    examTrack: "NEET",
+  },
+  {
+    id: "student_ritam",
+    studentCode: "STU-07",
+    name: "Ritam Ghosh (Demo)",
+    email: "ritam@demo.smriti",
+    role: "student",
+    batchCode: DEFAULT_BATCH_CODE,
+    batchName: DEFAULT_BATCH_NAME,
+    examTrack: "Madhyamik",
+  },
+  {
+    id: "student_tania",
+    studentCode: "STU-08",
+    name: "Tania Biswas (Demo)",
+    email: "tania@demo.smriti",
+    role: "student",
+    batchCode: DEFAULT_BATCH_CODE,
+    batchName: DEFAULT_BATCH_NAME,
+    examTrack: "Madhyamik",
+  },
+  {
+    id: "student_neel",
+    studentCode: "STU-09",
+    name: "Neel Chatterjee (Demo)",
+    email: "neel@demo.smriti",
+    role: "student",
+    batchCode: DEFAULT_BATCH_CODE,
+    batchName: DEFAULT_BATCH_NAME,
+    examTrack: "WBJEE",
+  },
+  {
+    id: "student_megha",
+    studentCode: "STU-10",
+    name: "Megha Dutta (Demo)",
+    email: "megha@demo.smriti",
+    role: "student",
+    batchCode: DEFAULT_BATCH_CODE,
+    batchName: DEFAULT_BATCH_NAME,
+    examTrack: "Placement",
+  },
+  {
+    id: "teacher_ananya",
+    name: "Ananya Chatterjee (Demo Teacher)",
+    email: "teacher@demo.smriti",
+    role: "teacher",
+    batchCode: DEFAULT_BATCH_CODE,
+    batchName: DEFAULT_BATCH_NAME,
+    examTrack: "Batch Lead",
+  },
+];
+
+export const SESSION_COOKIE_NAME = "smriti_session";
+const DEV_SESSION_SECRET = "smriti-tutor-dev-session-secret-2026-fixed";
+
+export function resolveSessionSecret(): string {
+  const envSecret = process.env.SESSION_SECRET?.trim();
+  if (process.env.NODE_ENV === "production") {
+    if (!envSecret || envSecret.length < 16) {
+      throw new Error(
+        "SESSION_SECRET must be set (at least 16 characters) when NODE_ENV=production.",
+      );
+    }
+    return envSecret;
+  }
+  return envSecret && envSecret.length >= 16 ? envSecret : DEV_SESSION_SECRET;
+}
+
+export function getAccountById(id: string): DemoAccount | null {
+  return DEMO_ACCOUNTS.find((a) => a.id === id) || null;
+}
+
+export function getStudentNameByCode(studentCode: string): string {
+  const match = DEMO_ACCOUNTS.find((a) => a.studentCode === studentCode);
+  return match ? match.name : studentCode;
+}
+
+export function createSessionCookieToken(account: DemoAccount): string {
+  const secret = resolveSessionSecret();
+  const payload = Buffer.from(
+    JSON.stringify({
+      sub: account.id,
+      role: account.role,
+      exp: Date.now() + 14 * 24 * 60 * 60 * 1000,
+    }),
+    "utf8",
+  ).toString("base64url");
+
+  const sig = crypto
+    .createHmac("sha256", secret)
+    .update(payload)
+    .digest("base64url");
+
+  return `${payload}.${sig}`;
+}
+
+export function verifySessionToken(token: string): DemoAccount | null {
+  const parts = token.split(".");
+  if (parts.length !== 2) {
+    return null;
+  }
+  const [payload, sig] = parts;
+  if (!payload || !sig) {
+    return null;
+  }
+
+  const secret = resolveSessionSecret();
+  const expectedSig = crypto
+    .createHmac("sha256", secret)
+    .update(payload)
+    .digest("base64url");
+
+  const sigBuf = Buffer.from(sig);
+  const expBuf = Buffer.from(expectedSig);
+  if (sigBuf.length !== expBuf.length || !crypto.timingSafeEqual(sigBuf, expBuf)) {
+    return null;
+  }
+
+  try {
+    const decoded = JSON.parse(
+      Buffer.from(payload, "base64url").toString("utf8"),
+    ) as { sub?: string; exp?: number };
+
+    if (!decoded.sub || !decoded.exp || decoded.exp < Date.now()) {
+      return null;
+    }
+
+    return getAccountById(decoded.sub);
+  } catch {
+    return null;
+  }
+}
+
+export function parseCookieHeader(
+  cookieHeader: string | undefined,
+): Record<string, string> {
+  const result: Record<string, string> = {};
+  if (!cookieHeader) {
+    return result;
+  }
+  for (const pair of cookieHeader.split(";")) {
+    const idx = pair.indexOf("=");
+    if (idx <= 0) {
+      continue;
+    }
+    const key = pair.slice(0, idx).trim();
+    const val = pair.slice(idx + 1).trim();
+    result[key] = decodeURIComponent(val);
+  }
+  return result;
+}
+
+export function extractSessionUser(req: Request): DemoAccount | null {
+  const cookies = parseCookieHeader(req.headers.cookie);
+  const cookieToken = cookies[SESSION_COOKIE_NAME];
+  if (cookieToken) {
+    const user = verifySessionToken(cookieToken);
+    if (user) {
+      return user;
+    }
+  }
+
+  const authHeader = req.headers.authorization;
+  if (authHeader && authHeader.startsWith("Bearer ")) {
+    return verifySessionToken(authHeader.slice("Bearer ".length).trim());
+  }
+
+  return null;
+}
+
+export interface AuthedRequest extends Request {
+  user?: DemoAccount;
+}
+
+export function verifyOriginHost(
+  req: Request,
+  res: Response,
+  next: NextFunction,
+): void {
+  if (!["POST", "PUT", "PATCH", "DELETE"].includes(req.method)) {
+    next();
+    return;
+  }
+
+  const forwardedHost = req.headers["x-forwarded-host"] as string | undefined;
+  const directHost = req.headers.host;
+  const origin = req.headers.origin;
+  const referer = req.headers.referer;
+
+  // Allow direct API calls without Origin/Referer (e.g. curl/CLI verification)
+  if (!origin && !referer) {
+    next();
+    return;
+  }
+
+  const allowedHosts = [forwardedHost, directHost]
+    .filter((h): h is string => Boolean(h))
+    .flatMap((h) => h.split(","))
+    .map((h) => h.trim().toLowerCase())
+    .filter(Boolean);
+
+  const checkHost = (urlStr: string): boolean => {
+    try {
+      const parsed = new URL(urlStr);
+      if (allowedHosts.length === 0) {
+        return true;
+      }
+      return allowedHosts.includes(parsed.host.toLowerCase());
+    } catch {
+      return false;
+    }
+  };
+
+  if (origin && !checkHost(origin)) {
+    res.status(403).json({ error: "Cross-origin mutation rejected." });
+    return;
+  }
+  if (!origin && referer && !checkHost(referer)) {
+    res.status(403).json({ error: "Cross-origin referer rejected." });
+    return;
+  }
+
+  next();
+}
+
+export function requireAuth(
+  req: AuthedRequest,
+  res: Response,
+  next: NextFunction,
+): void {
+  const user = extractSessionUser(req);
+  if (!user) {
+    res.status(401).json({ error: "Please sign in with a demo account first." });
+    return;
+  }
+  req.user = user;
+  next();
+}
+
+export function requireTeacher(
+  req: AuthedRequest,
+  res: Response,
+  next: NextFunction,
+): void {
+  if (!req.user || req.user.role !== "teacher") {
+    res.status(403).json({ error: "Teacher access is required for this view." });
+    return;
+  }
+  next();
+}

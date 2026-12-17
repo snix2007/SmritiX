@@ -1,0 +1,282 @@
+import type { LanguageCode, SeedQuestion } from "../../data/questionBank";
+
+export interface DemoAccountSummary {
+  id: string;
+  studentCode?: string;
+  name: string;
+  role: "student" | "teacher";
+  batchCode: string;
+  batchName: string;
+  examTrack: string;
+}
+
+export interface MisconceptionStateDto {
+  misconceptionId: string;
+  misconceptionLabel: string;
+  topic: string;
+  subject: string;
+  status: "open" | "improving" | "mastered";
+  streak: number;
+  attempts: number;
+  lastUpdated: string;
+  memoryId?: number | null;
+}
+
+export interface StudentAttemptDto {
+  evtId: string;
+  timestamp: string;
+  subject: string;
+  topic: string;
+  questionId: string;
+  questionPrompt: string;
+  answer: string;
+  reasoning: string;
+  correct: boolean;
+  misconceptionId: string;
+  misconceptionLabel: string;
+  status: "open" | "improving" | "mastered";
+  streak: number;
+}
+
+export interface StudentOverviewDto {
+  briefing: string;
+  hasMemory: boolean;
+  currentStreak: number;
+  masteryThreshold: number;
+  nextTarget: MisconceptionStateDto | null;
+  nextFocusSummary: string | null;
+  topicSummaries: Array<{
+    id: string;
+    subject: string;
+    subjectBn: string;
+    topicEn: string;
+    topicBn: string;
+    examTag: string;
+    accentKey?: "maths" | "physics" | "chemistry";
+    openCount: number;
+    improvingCount: number;
+    masteredCount: number;
+    totalTracked: number;
+    masteryPercent: number;
+  }>;
+  misconceptions: MisconceptionStateDto[];
+  timeline: StudentAttemptDto[];
+}
+
+export interface PracticeStartDto {
+  question: SeedQuestion | null;
+  exhausted: boolean;
+  totalInTopic: number;
+  servedCount: number;
+  briefingUsed: string;
+  hasMemory: boolean;
+  syllabusExcerpt: string;
+  targetedMisconception: MisconceptionStateDto | null;
+  tutorOpener: string;
+}
+
+export interface PracticeSubmitDto {
+  correct: boolean;
+  misconceptionId: string;
+  misconceptionLabel: string;
+  feedbackText: string;
+  usedFallback: boolean;
+  briefingUsed: string;
+  attempt: StudentAttemptDto;
+  state: MisconceptionStateDto;
+  masteredNow: boolean;
+  previousMemoryCorrected: boolean;
+}
+
+export interface RememberDto {
+  query: string;
+  contextText: string;
+  empty: boolean;
+  memories: Array<{
+    id: number;
+    text: string;
+    kind: string;
+    status: string;
+    learned_at?: string | null;
+    said_at?: string | null;
+  }>;
+  total: number;
+  states: MisconceptionStateDto[];
+}
+
+export interface TeacherDashboardDto {
+  batchCode: string;
+  batchName: string;
+  batchSize: number;
+  activeDemoStudents: number;
+  totalEvents: number;
+  clusters: Array<{
+    misconceptionId: string;
+    label: string;
+    topic: string;
+    totalEvents: number;
+    openCount: number;
+    improvingCount: number;
+    masteredCount: number;
+    students: Array<{
+      studentCode: string;
+      studentName: string;
+      status: "open" | "improving" | "mastered";
+      lastSeen: string;
+    }>;
+  }>;
+  batchBriefing: string;
+  syllabusHighlights: string[];
+}
+
+export interface ClassPlanDto {
+  summary: string;
+  activities: Array<{
+    title: string;
+    targetGroup: string;
+    durationMinutes: number;
+    steps: string;
+  }>;
+  usedFallback: boolean;
+  batchBriefingUsed: string;
+}
+
+const SESSION_TOKEN_KEY = "smriti_demo_session_token";
+
+function getStoredSessionToken(): string | null {
+  try {
+    return window.sessionStorage.getItem(SESSION_TOKEN_KEY);
+  } catch {
+    return null;
+  }
+}
+
+function setStoredSessionToken(token: string | null): void {
+  try {
+    if (token) {
+      window.sessionStorage.setItem(SESSION_TOKEN_KEY, token);
+    } else {
+      window.sessionStorage.removeItem(SESSION_TOKEN_KEY);
+    }
+  } catch {
+    // Ignore storage restriction in private/locked contexts
+  }
+}
+
+async function request<T>(path: string, opts: RequestInit = {}): Promise<T> {
+  const token = getStoredSessionToken();
+  const res = await fetch(path, {
+    ...opts,
+    credentials: "include",
+    headers: {
+      "Content-Type": "application/json",
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      ...(opts.headers as Record<string, string> | undefined),
+    },
+  });
+
+  if (res.status === 401) {
+    setStoredSessionToken(null);
+  }
+
+  let payload: Record<string, unknown> = {};
+  try {
+    payload = (await res.json()) as Record<string, unknown>;
+  } catch {
+    payload = {};
+  }
+
+  if (!res.ok) {
+    throw new Error(
+      typeof payload.error === "string" && payload.error.trim()
+        ? payload.error
+        : "Request failed. Please try again.",
+    );
+  }
+
+  return payload as T;
+}
+
+export const api = {
+  getDemoAccounts: () =>
+    request<{ accounts: DemoAccountSummary[] }>("/api/auth/demo-accounts"),
+  getCurrentUser: () => request<{ user: DemoAccountSummary }>("/api/auth/me"),
+  loginDemo: async (accountId: string) => {
+    const res = await request<{
+      user: DemoAccountSummary;
+      sessionToken?: string;
+    }>("/api/auth/login", {
+      method: "POST",
+      body: JSON.stringify({ accountId }),
+    });
+    if (res.sessionToken) {
+      setStoredSessionToken(res.sessionToken);
+    }
+    return { user: res.user };
+  },
+  logout: async () => {
+    try {
+      return await request<{ signedOut: boolean }>("/api/auth/logout", {
+        method: "POST",
+      });
+    } finally {
+      setStoredSessionToken(null);
+    }
+  },
+  getStudentOverview: (lang: LanguageCode = "en") =>
+    request<StudentOverviewDto>(`/api/student/overview?lang=${lang}`),
+  startPractice: (params: {
+    topic: string;
+    lang: LanguageCode;
+    excludeQuestionIds?: string[];
+    resetRotation?: boolean;
+  }) =>
+    request<PracticeStartDto>("/api/practice/start", {
+      method: "POST",
+      body: JSON.stringify(params),
+    }),
+  submitPractice: (params: {
+    questionId: string;
+    selectedOptionId: string;
+    reasoning: string;
+    lang: LanguageCode;
+  }) =>
+    request<PracticeSubmitDto>("/api/practice/submit", {
+      method: "POST",
+      body: JSON.stringify(params),
+    }),
+  getRememberPage: (q?: string) =>
+    request<RememberDto>(
+      `/api/student/remember${q ? `?q=${encodeURIComponent(q)}` : ""}`,
+    ),
+  correctMemory: (id: number, text: string) =>
+    request<{ id: number; corrected: boolean }>(`/api/student/memories/${id}/correct`, {
+      method: "POST",
+      body: JSON.stringify({ text }),
+    }),
+  forgetMe: () =>
+    request<{ forgotten: boolean; removedBatchEvents: number }>(
+      "/api/student/forget",
+      { method: "POST" },
+    ),
+  getTeacherDashboard: (lang: LanguageCode) =>
+    request<TeacherDashboardDto>(`/api/teacher/dashboard?lang=${lang}`),
+  generateTeacherPlan: (lang: LanguageCode) =>
+    request<ClassPlanDto>("/api/teacher/plan", {
+      method: "POST",
+      body: JSON.stringify({ lang }),
+    }),
+  uploadSyllabus: (params: { filename: string; content: string }) =>
+    request<{ source: { id: string; status: string } }>("/api/teacher/syllabus", {
+      method: "POST",
+      body: JSON.stringify(params),
+    }),
+  seedDemo: () =>
+    request<{ seeded: boolean; studentsSeeded: number }>("/api/demo/seed", {
+      method: "POST",
+    }),
+  resetDemo: () =>
+    request<{ reset: boolean; clearedStudents: number }>("/api/demo/reset", {
+      method: "POST",
+    }),
+};
