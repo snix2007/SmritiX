@@ -1,8 +1,8 @@
 export function SmritiSplash({ label }: { label: string }) {
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-slate-950 flex flex-col items-center justify-center px-4">
+    <div className="min-h-screen bg-[#F7FAF8] dark:bg-[#0B1114] flex flex-col items-center justify-center px-4">
       <div className="flex flex-col items-center gap-4 animate-fade-up">
-        <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-teal-600 to-emerald-600 shadow-lg shadow-teal-600/20 flex items-center justify-center">
+        <div className="w-14 h-14 rounded-[18px] bg-gradient-to-br from-[#0F766E] to-[#047857] shadow-lg shadow-[#0F766E]/20 flex items-center justify-center">
           <svg
             viewBox="0 0 32 32"
             className="w-8 h-8 text-white"
@@ -15,25 +15,25 @@ export function SmritiSplash({ label }: { label: string }) {
               strokeWidth="2.6"
               strokeLinecap="round"
             />
-            <circle cx="22.5" cy="8.5" r="2" fill="#A7F3D0" />
+            <circle cx="22.5" cy="8.5" r="2" fill="#CCFBF1" />
           </svg>
         </div>
         <div className="text-center">
-          <p className="font-display text-2xl font-bold tracking-tight bg-gradient-to-r from-teal-700 to-emerald-600 dark:from-teal-300 dark:to-emerald-400 bg-clip-text text-transparent">
+          <p className="font-display text-2xl font-bold tracking-tight bg-gradient-to-r from-[#005C55] to-[#047857] dark:from-[#5EEAD4] dark:to-[#6EE7B7] bg-clip-text text-transparent">
             SmritiX
           </p>
           <div className="flex items-center justify-center gap-1.5 mt-2.5" aria-hidden="true">
-            <span className="w-2 h-2 rounded-full bg-teal-600 dark:bg-teal-400 animate-splash-dot" />
+            <span className="w-2 h-2 rounded-full bg-[#0F766E] dark:bg-[#5EEAD4] animate-splash-dot" />
             <span
-              className="w-2 h-2 rounded-full bg-emerald-500 dark:bg-emerald-400 animate-splash-dot"
+              className="w-2 h-2 rounded-full bg-[#047857] dark:bg-[#6EE7B7] animate-splash-dot"
               style={{ animationDelay: "150ms" }}
             />
             <span
-              className="w-2 h-2 rounded-full bg-teal-500 dark:bg-teal-300 animate-splash-dot"
+              className="w-2 h-2 rounded-full bg-[#005C55] dark:bg-[#5EEAD4] animate-splash-dot"
               style={{ animationDelay: "300ms" }}
             />
           </div>
-          <p className="text-sm font-medium text-slate-600 dark:text-slate-300 mt-2">
+          <p className="text-sm font-medium text-[#334155] dark:text-[#CBD5E1] mt-2">
             {label}
           </p>
         </div>

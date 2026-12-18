@@ -1,5 +1,16 @@
 import { useEffect, useState, type FormEvent } from "react";
-import { BookOpen, Calendar, Loader2, RefreshCw, Upload, Users } from "lucide-react";
+import {
+  Activity,
+  BookOpen,
+  Calendar,
+  GraduationCap,
+  Loader2,
+  RefreshCw,
+  Sparkles,
+  Upload,
+  UserCheck,
+  Users,
+} from "lucide-react";
 import {
   api,
   type ClassPlanDto,
@@ -13,10 +24,10 @@ interface TeacherDashboardViewProps {
 }
 
 function getRankBarGradient(rank: number): string {
-  if (rank === 0) return "from-rose-600 to-amber-500";
-  if (rank === 1) return "from-amber-500 to-orange-500";
-  if (rank === 2) return "from-indigo-600 to-sky-500";
-  return "from-teal-600 to-emerald-500";
+  if (rank === 0) return "from-[#BE123C] to-[#F59E0B]";
+  if (rank === 1) return "from-[#F59E0B] to-[#EA580C]";
+  if (rank === 2) return "from-[#4338CA] to-[#0369A1]";
+  return "from-[#0F766E] to-[#047857]";
 }
 
 export function TeacherDashboardView({ lang }: TeacherDashboardViewProps) {
@@ -93,18 +104,24 @@ export function TeacherDashboardView({ lang }: TeacherDashboardViewProps) {
   return (
     <div className="space-y-8 animate-fade-up">
       <div className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-50 tracking-tight">
+        <div className="space-y-1.5">
+          {data && (
+            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#CCFBF1] dark:bg-[#115E59] text-[#005C55] dark:text-[#CCFBF1] text-xs font-semibold">
+              <GraduationCap className="w-3.5 h-3.5" />
+              <span>{data.batchName}</span>
+            </span>
+          )}
+          <h1 className="text-2xl sm:text-3xl font-extrabold text-[#0F172A] dark:text-[#F1F5F9] tracking-tight">
             {t.teacher.heading}
           </h1>
           {data && (
-            <p className="text-base text-slate-700 dark:text-slate-200 mt-1 tabular-nums">
+            <p className="text-base text-[#334155] dark:text-[#CBD5E1] tabular-nums">
               {data.batchName} · {t.teacher.batchMetaPrefix}: {data.batchSize} ·{" "}
               {data.activeDemoStudents} {t.teacher.activeDemoLabel} ·{" "}
               {formatEventCount(data.totalEvents, lang)}
             </p>
           )}
-          <p className="text-xs font-medium text-slate-600 dark:text-slate-300 mt-1">
+          <p className="text-xs font-medium text-[#64748B] dark:text-[#94A3B8]">
             {t.teacher.privacyNote}
           </p>
         </div>
@@ -113,7 +130,7 @@ export function TeacherDashboardView({ lang }: TeacherDashboardViewProps) {
           type="button"
           onClick={() => void loadDashboard()}
           disabled={loading}
-          className="min-h-[44px] px-4 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm font-semibold text-slate-800 dark:text-slate-100 inline-flex items-center gap-2 transition-all duration-150 active:scale-[0.985] whitespace-nowrap"
+          className="min-h-[44px] px-5 py-2 rounded-full border border-[#CBD5E1] dark:border-[#2D3D47] bg-[#FFFFFF] dark:bg-[#11191E] hover:bg-[#F1F5F4] dark:hover:bg-[#162026] text-sm font-semibold text-[#0F172A] dark:text-[#F1F5F9] inline-flex items-center gap-2 transition-all duration-150 active:scale-[0.985] whitespace-nowrap"
         >
           <RefreshCw className={`w-4 h-4 ${loading ? "animate-spin" : ""}`} />
           <span>{t.remember.refreshBtn}</span>
@@ -123,30 +140,95 @@ export function TeacherDashboardView({ lang }: TeacherDashboardViewProps) {
       {errorMsg && (
         <div
           role="alert"
-          className="p-4 rounded-xl bg-rose-50 dark:bg-rose-950/50 border border-rose-300 dark:border-rose-800 text-base font-medium text-rose-800 dark:text-rose-200"
+          className="p-4 rounded-[16px] bg-[#FFF1F2] dark:bg-[#3B121D] border border-[#FECDD3] dark:border-[#881337] text-base font-medium text-[#BE123C] dark:text-[#FDA4AF]"
         >
           {errorMsg}
         </div>
       )}
 
       {loading ? (
-        <div className="space-y-4">
-          <div className="h-56 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 skeleton-shimmer" />
-          <div className="h-44 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 skeleton-shimmer" />
+        <div className="space-y-5">
+          <div className="grid sm:grid-cols-3 gap-4">
+            {[1, 2, 3].map((i) => (
+              <div
+                key={i}
+                className="h-24 rounded-[20px] bg-[#FFFFFF] dark:bg-[#11191E] border border-[#CBD5E1] dark:border-[#2D3D47] skeleton-shimmer"
+              />
+            ))}
+          </div>
+          <div className="h-56 rounded-[20px] bg-[#FFFFFF] dark:bg-[#11191E] border border-[#CBD5E1] dark:border-[#2D3D47] skeleton-shimmer" />
+          <div className="h-44 rounded-[20px] bg-[#FFFFFF] dark:bg-[#11191E] border border-[#CBD5E1] dark:border-[#2D3D47] skeleton-shimmer" />
         </div>
       ) : (
         <>
+          {/* 3-Card KPI Strip */}
+          {data && (
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <div className="bg-[#FFFFFF] dark:bg-[#11191E] border border-[#CBD5E1] dark:border-[#2D3D47] rounded-[20px] p-5 shadow-sm flex items-center justify-between gap-3">
+                <div>
+                  <p className="text-xs font-semibold text-[#334155] dark:text-[#CBD5E1]">
+                    {t.teacher.batchSizeCardTitle}
+                  </p>
+                  <p className="text-3xl font-extrabold tabular-nums text-[#005C55] dark:text-[#5EEAD4] mt-1">
+                    {data.batchSize}
+                  </p>
+                </div>
+                <span className="w-11 h-11 rounded-full bg-[#CCFBF1] dark:bg-[#115E59] text-[#005C55] dark:text-[#5EEAD4] flex items-center justify-center shrink-0">
+                  <Users className="w-5 h-5" />
+                </span>
+              </div>
+
+              <div className="bg-[#FFFFFF] dark:bg-[#11191E] border border-[#CBD5E1] dark:border-[#2D3D47] rounded-[20px] p-5 shadow-sm flex items-center justify-between gap-3">
+                <div>
+                  <p className="text-xs font-semibold text-[#334155] dark:text-[#CBD5E1]">
+                    {t.teacher.activeStudentsCardTitle}
+                  </p>
+                  <p className="text-3xl font-extrabold tabular-nums text-[#4338CA] dark:text-[#A5B4FC] mt-1">
+                    {data.activeDemoStudents}
+                  </p>
+                </div>
+                <span className="w-11 h-11 rounded-full bg-[#E0E7FF] dark:bg-[#312E81] text-[#3730A3] dark:text-[#A5B4FC] flex items-center justify-center shrink-0">
+                  <UserCheck className="w-5 h-5" />
+                </span>
+              </div>
+
+              <div className="bg-[#FFFFFF] dark:bg-[#11191E] border border-[#CBD5E1] dark:border-[#2D3D47] rounded-[20px] p-5 shadow-sm flex items-center justify-between gap-3">
+                <div>
+                  <p className="text-xs font-semibold text-[#334155] dark:text-[#CBD5E1]">
+                    {t.teacher.eventsCardTitle}
+                  </p>
+                  <p className="text-3xl font-extrabold tabular-nums text-[#6D28D9] dark:text-[#C4B5FD] mt-1">
+                    {data.totalEvents}
+                  </p>
+                </div>
+                <span className="w-11 h-11 rounded-full bg-[#EDE9FE] dark:bg-[#4C1D95] text-[#5B21B6] dark:text-[#C4B5FD] flex items-center justify-center shrink-0">
+                  <Activity className="w-5 h-5" />
+                </span>
+              </div>
+            </div>
+          )}
+
           {/* Ranked Most Common Mistakes + Student Clusters */}
-          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 shadow-xs space-y-5">
-            <h2 className="text-lg font-bold text-slate-900 dark:text-slate-50">
-              {t.teacher.mistakesHeading}
-            </h2>
+          <div className="bg-[#FFFFFF] dark:bg-[#11191E] border border-[#CBD5E1] dark:border-[#2D3D47] rounded-[20px] p-6 shadow-sm space-y-5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="text-lg font-bold text-[#0F172A] dark:text-[#F1F5F9]">
+                {t.teacher.mistakesHeading}
+              </h2>
+              {data && (
+                <span className="px-3 py-1 rounded-full bg-[#F1F5F4] dark:bg-[#162026] border border-[#CBD5E1] dark:border-[#2D3D47] text-xs font-semibold tabular-nums text-[#334155] dark:text-[#CBD5E1]">
+                  {data.clusters.length}{" "}
+                  {data.clusters.length === 1
+                    ? t.teacher.clusterSingle
+                    : t.teacher.clustersUnit}
+                </span>
+              )}
+            </div>
 
             {!data || data.clusters.length === 0 ? (
               <div className="py-6 flex flex-col sm:flex-row items-center gap-4 text-center sm:text-left">
                 <svg
                   viewBox="0 0 64 64"
-                  className="w-16 h-16 text-teal-600 dark:text-teal-400 shrink-0"
+                  className="w-16 h-16 text-[#005C55] dark:text-[#5EEAD4] shrink-0"
                   fill="none"
                   aria-hidden="true"
                 >
@@ -166,12 +248,12 @@ export function TeacherDashboardView({ lang }: TeacherDashboardViewProps) {
                     strokeLinecap="round"
                   />
                 </svg>
-                <p className="text-base text-slate-600 dark:text-slate-300">
+                <p className="text-base text-[#334155] dark:text-[#CBD5E1]">
                   {t.teacher.emptyMistakes}
                 </p>
               </div>
             ) : (
-              <div className="space-y-5">
+              <div className="space-y-4">
                 {data.clusters.map((cluster, idx) => {
                   const barWidth = Math.max(
                     12,
@@ -180,41 +262,46 @@ export function TeacherDashboardView({ lang }: TeacherDashboardViewProps) {
                   return (
                     <div
                       key={cluster.misconceptionId}
-                      className="pb-5 border-b last:border-b-0 border-slate-200 dark:border-slate-800 space-y-3"
+                      className="p-4 sm:p-5 rounded-[16px] bg-[#F1F5F4]/80 dark:bg-[#162026] border border-[#CBD5E1]/80 dark:border-[#2D3D47] space-y-3"
                     >
-                      <div className="flex flex-wrap items-baseline justify-between gap-2">
-                        <p className="text-base font-bold text-slate-900 dark:text-slate-50">
-                          {idx + 1}. {cluster.label}
-                        </p>
-                        <p className="text-sm font-semibold tabular-nums text-slate-600 dark:text-slate-300">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          <span className="w-7 h-7 rounded-full bg-[#FFFFFF] dark:bg-[#11191E] border border-[#CBD5E1] dark:border-[#2D3D47] text-xs font-bold tabular-nums text-[#0F172A] dark:text-[#F1F5F9] flex items-center justify-center shrink-0">
+                            {idx + 1}
+                          </span>
+                          <p className="text-base font-bold text-[#0F172A] dark:text-[#F1F5F9]">
+                            {cluster.label}
+                          </p>
+                        </div>
+                        <span className="px-3 py-1 rounded-full bg-[#FFFFFF] dark:bg-[#11191E] border border-[#CBD5E1] dark:border-[#2D3D47] text-xs font-semibold tabular-nums text-[#334155] dark:text-[#CBD5E1]">
                           {cluster.topic} ·{" "}
                           {formatEventCount(cluster.totalEvents, lang)} ·{" "}
                           {t.status.open}: {cluster.openCount} ·{" "}
                           {t.status.improving}: {cluster.improvingCount} ·{" "}
                           {t.status.mastered}: {cluster.masteredCount}
-                        </p>
+                        </span>
                       </div>
 
                       {/* Ranked Colored Horizontal Bar */}
-                      <div className="w-full h-3.5 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
+                      <div className="w-full h-3 bg-[#FFFFFF] dark:bg-[#11191E] rounded-full overflow-hidden">
                         <div
                           className={`h-full bg-gradient-to-r ${getRankBarGradient(idx)} rounded-full transition-[width] duration-500 ease-out`}
                           style={{ width: `${barWidth}%` }}
                         />
                       </div>
 
-                      {/* Students grouped by shared mistake (clean name + StatusChip) */}
-                      <div className="text-sm text-slate-700 dark:text-slate-200 flex flex-wrap items-center gap-2">
-                        <span className="inline-flex items-center gap-1.5 font-semibold text-slate-700 dark:text-slate-200 mr-1">
-                          <Users className="w-4 h-4 text-teal-700 dark:text-teal-400" />
+                      {/* Students grouped by shared mistake */}
+                      <div className="text-sm text-[#334155] dark:text-[#CBD5E1] flex flex-wrap items-center gap-2">
+                        <span className="inline-flex items-center gap-1.5 font-semibold text-[#334155] dark:text-[#CBD5E1] mr-1">
+                          <Users className="w-4 h-4 text-[#005C55] dark:text-[#5EEAD4]" />
                           <span>{t.teacher.studentsInCluster}:</span>
                         </span>
                         {cluster.students.map((st) => (
                           <span
                             key={st.studentCode}
-                            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950/70"
+                            className="inline-flex items-center gap-2 pl-3 pr-1.5 py-1 rounded-full border border-[#CBD5E1] dark:border-[#2D3D47] bg-[#FFFFFF] dark:bg-[#11191E]"
                           >
-                            <span className="font-semibold text-slate-900 dark:text-slate-100">
+                            <span className="text-xs font-bold text-[#0F172A] dark:text-[#F1F5F9]">
                               {st.studentName.replace(" (Demo)", "")}
                             </span>
                             <StatusChip status={st.status} lang={lang} />
@@ -229,141 +316,159 @@ export function TeacherDashboardView({ lang }: TeacherDashboardViewProps) {
           </div>
 
           {/* Plan tomorrow's class + Syllabus upload */}
-          <div className="grid lg:grid-cols-2 gap-6">
-            <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 shadow-xs space-y-4">
-              <div>
-                <h2 className="text-lg font-bold text-slate-900 dark:text-slate-50 flex items-center gap-2">
-                  <Calendar className="w-5 h-5 text-teal-700 dark:text-teal-400" />
-                  <span>{t.teacher.planHeading}</span>
-                </h2>
-                <p className="text-sm text-slate-600 dark:text-slate-300 mt-1">
-                  {t.teacher.planSub}
-                </p>
-              </div>
-
-              <button
-                type="button"
-                disabled={generatingPlan}
-                onClick={() => void handleGeneratePlan()}
-                className="min-h-[48px] px-5 py-2.5 rounded-xl bg-gradient-to-r from-teal-700 to-emerald-600 hover:from-teal-800 hover:to-emerald-700 disabled:opacity-60 shadow-sm text-white font-semibold text-base inline-flex items-center gap-2 hover:-translate-y-0.5 transition-all duration-150 active:scale-[0.98]"
-              >
-                {generatingPlan && <Loader2 className="w-4 h-4 animate-spin" />}
-                <span>
-                  {generatingPlan
-                    ? t.teacher.generatingPlan
-                    : t.teacher.generatePlanBtn}
-                </span>
-              </button>
-
-              {plan && (
-                <div className="pt-4 border-t border-slate-200 dark:border-slate-800 space-y-3 animate-fade-up">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <p className="text-base font-semibold text-slate-900 dark:text-slate-100">
-                      {plan.summary}
+          <div className="grid lg:grid-cols-2 gap-6 items-start">
+            <div className="relative overflow-hidden bg-[#FFFFFF] dark:bg-[#11191E] border border-[#CBD5E1] dark:border-[#2D3D47] rounded-[20px] shadow-sm">
+              <div className="h-1.5 w-full bg-gradient-to-r from-[#0F766E] to-[#047857]" />
+              <div className="p-6 space-y-5">
+                <div className="flex items-start gap-3.5">
+                  <span className="w-11 h-11 rounded-[14px] bg-[#CCFBF1] dark:bg-[#115E59] text-[#005C55] dark:text-[#5EEAD4] flex items-center justify-center shrink-0">
+                    <Calendar className="w-5 h-5" />
+                  </span>
+                  <div>
+                    <h2 className="text-lg font-bold text-[#0F172A] dark:text-[#F1F5F9]">
+                      {t.teacher.planHeading}
+                    </h2>
+                    <p className="text-sm text-[#334155] dark:text-[#CBD5E1] mt-0.5">
+                      {t.teacher.planSub}
                     </p>
-                    <span
-                      className={`inline-flex items-center px-2.5 py-0.5 rounded-full border text-xs font-semibold ${
-                        plan.usedFallback
-                          ? "bg-amber-100 dark:bg-amber-900/50 border-amber-300 dark:border-amber-700 text-amber-900 dark:text-amber-100"
-                          : "bg-teal-100 dark:bg-teal-900/50 border-teal-300 dark:border-teal-700 text-teal-900 dark:text-teal-100"
-                      }`}
-                    >
-                      {plan.usedFallback
-                        ? t.practice.offlineMode
-                        : t.practice.aiAssisted}
-                    </span>
-                  </div>
-                  <div className="space-y-3">
-                    {plan.activities.map((act, idx) => (
-                      <div
-                        key={idx}
-                        className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 space-y-1"
-                      >
-                        <div className="flex items-center justify-between gap-2 text-sm font-bold text-slate-900 dark:text-slate-100">
-                          <span>{act.title}</span>
-                          <span className="tabular-nums text-teal-700 dark:text-teal-300 shrink-0">
-                            {act.durationMinutes} {t.teacher.minutesUnit}
-                          </span>
-                        </div>
-                        <p className="text-xs font-semibold text-slate-600 dark:text-slate-300">
-                          {act.targetGroup}
-                        </p>
-                        <p className="text-sm text-slate-700 dark:text-slate-200 pt-1">
-                          {act.steps}
-                        </p>
-                      </div>
-                    ))}
                   </div>
                 </div>
-              )}
+
+                <button
+                  type="button"
+                  disabled={generatingPlan}
+                  onClick={() => void handleGeneratePlan()}
+                  className="min-h-[48px] px-6 py-2.5 rounded-full bg-gradient-to-r from-[#0F766E] to-[#047857] hover:from-[#005C55] hover:to-[#047857] disabled:opacity-60 shadow-sm text-white font-semibold text-base inline-flex items-center gap-2 hover:-translate-y-0.5 transition-all duration-150 active:scale-[0.98]"
+                >
+                  {generatingPlan ? (
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                  ) : (
+                    <Sparkles className="w-4 h-4" />
+                  )}
+                  <span>
+                    {generatingPlan
+                      ? t.teacher.generatingPlan
+                      : t.teacher.generatePlanBtn}
+                  </span>
+                </button>
+
+                {plan && (
+                  <div className="pt-4 border-t border-[#CBD5E1]/70 dark:border-[#2D3D47] space-y-3 animate-fade-up">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <p className="text-base font-bold text-[#0F172A] dark:text-[#F1F5F9]">
+                        {plan.summary}
+                      </p>
+                      <span
+                        className={`inline-flex items-center px-2.5 py-0.5 rounded-full border text-xs font-semibold ${
+                          plan.usedFallback
+                            ? "bg-[#FFFBEB] dark:bg-[#332106] border-[#FDE68A] dark:border-[#92400E] text-[#B45309] dark:text-[#FCD34D]"
+                            : "bg-[#CCFBF1] dark:bg-[#115E59] border-[#99F6E4] dark:border-[#0F766E] text-[#005C55] dark:text-[#CCFBF1]"
+                        }`}
+                      >
+                        {plan.usedFallback
+                          ? t.practice.offlineMode
+                          : t.practice.aiAssisted}
+                      </span>
+                    </div>
+                    <div className="space-y-3">
+                      {plan.activities.map((act, idx) => (
+                        <div
+                          key={idx}
+                          className="p-4 rounded-[14px] bg-[#F1F5F4]/80 dark:bg-[#162026] border border-[#CBD5E1]/70 dark:border-[#2D3D47] space-y-1"
+                        >
+                          <div className="flex items-center justify-between gap-2 text-sm font-bold text-[#0F172A] dark:text-[#F1F5F9]">
+                            <span>{act.title}</span>
+                            <span className="tabular-nums text-[#005C55] dark:text-[#5EEAD4] shrink-0">
+                              {act.durationMinutes} {t.teacher.minutesUnit}
+                            </span>
+                          </div>
+                          <p className="text-xs font-semibold text-[#64748B] dark:text-[#94A3B8]">
+                            {act.targetGroup}
+                          </p>
+                          <p className="text-sm text-[#334155] dark:text-[#CBD5E1] pt-1">
+                            {act.steps}
+                          </p>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
             </div>
 
             <form
               onSubmit={handleUploadSyllabus}
-              className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 shadow-xs space-y-4"
+              className="relative overflow-hidden bg-[#FFFFFF] dark:bg-[#11191E] border border-[#CBD5E1] dark:border-[#2D3D47] rounded-[20px] shadow-sm"
             >
-              <div>
-                <h2 className="text-lg font-bold text-slate-900 dark:text-slate-50 flex items-center gap-2">
-                  <BookOpen className="w-5 h-5 text-teal-700 dark:text-teal-400" />
-                  <span>{t.teacher.syllabusHeading}</span>
-                </h2>
-                <p className="text-sm text-slate-600 dark:text-slate-300 mt-1">
-                  {t.teacher.syllabusSub}
-                </p>
-              </div>
+              <div className="h-1.5 w-full bg-gradient-to-r from-[#4338CA] to-[#6366F1]" />
+              <div className="p-6 space-y-4">
+                <div className="flex items-start gap-3.5">
+                  <span className="w-11 h-11 rounded-[14px] bg-[#E0E7FF] dark:bg-[#312E81] text-[#3730A3] dark:text-[#A5B4FC] flex items-center justify-center shrink-0">
+                    <BookOpen className="w-5 h-5" />
+                  </span>
+                  <div>
+                    <h2 className="text-lg font-bold text-[#0F172A] dark:text-[#F1F5F9]">
+                      {t.teacher.syllabusHeading}
+                    </h2>
+                    <p className="text-sm text-[#334155] dark:text-[#CBD5E1] mt-0.5">
+                      {t.teacher.syllabusSub}
+                    </p>
+                  </div>
+                </div>
 
-              <div>
-                <label
-                  htmlFor="syllabus-filename"
-                  className="block text-sm font-semibold text-slate-800 dark:text-slate-100 mb-1"
-                >
-                  {t.teacher.filenameLabel}
-                </label>
-                <input
-                  id="syllabus-filename"
-                  type="text"
-                  value={filename}
-                  onChange={(e) => setFilename(e.target.value)}
-                  className="w-full min-h-[44px] px-3.5 py-2 text-base rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-50"
-                />
-              </div>
+                <div>
+                  <label
+                    htmlFor="syllabus-filename"
+                    className="block text-sm font-semibold text-[#0F172A] dark:text-[#F1F5F9] mb-1.5"
+                  >
+                    {t.teacher.filenameLabel}
+                  </label>
+                  <input
+                    id="syllabus-filename"
+                    type="text"
+                    value={filename}
+                    onChange={(e) => setFilename(e.target.value)}
+                    className="w-full min-h-[44px] px-4 py-2 text-base rounded-[14px] border border-[#CBD5E1] dark:border-[#2D3D47] bg-[#F7FAF8] dark:bg-[#0B1114] text-[#0F172A] dark:text-[#F1F5F9]"
+                  />
+                </div>
 
-              <div>
-                <label
-                  htmlFor="syllabus-content"
-                  className="block text-sm font-semibold text-slate-800 dark:text-slate-100 mb-1"
-                >
-                  {t.teacher.contentLabel}
-                </label>
-                <textarea
-                  id="syllabus-content"
-                  rows={4}
-                  value={syllabusContent}
-                  onChange={(e) => setSyllabusContent(e.target.value)}
-                  className="w-full px-3.5 py-2.5 text-base rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-50"
-                />
-              </div>
+                <div>
+                  <label
+                    htmlFor="syllabus-content"
+                    className="block text-sm font-semibold text-[#0F172A] dark:text-[#F1F5F9] mb-1.5"
+                  >
+                    {t.teacher.contentLabel}
+                  </label>
+                  <textarea
+                    id="syllabus-content"
+                    rows={4}
+                    value={syllabusContent}
+                    onChange={(e) => setSyllabusContent(e.target.value)}
+                    className="w-full px-4 py-3 text-base rounded-[14px] border border-[#CBD5E1] dark:border-[#2D3D47] bg-[#F7FAF8] dark:bg-[#0B1114] text-[#0F172A] dark:text-[#F1F5F9]"
+                  />
+                </div>
 
-              {uploadNotice && (
-                <p className="text-sm font-semibold text-emerald-700 dark:text-emerald-300 animate-pop-in">
-                  {uploadNotice}
-                </p>
-              )}
-
-              <button
-                type="submit"
-                disabled={uploading}
-                className="min-h-[48px] px-5 py-2.5 rounded-xl bg-slate-900 dark:bg-slate-800 hover:bg-slate-800 dark:hover:bg-slate-700 text-white font-semibold text-base inline-flex items-center gap-2 transition-colors"
-              >
-                {uploading ? (
-                  <Loader2 className="w-4 h-4 animate-spin" />
-                ) : (
-                  <Upload className="w-4 h-4" />
+                {uploadNotice && (
+                  <p className="text-sm font-semibold text-[#047857] dark:text-[#6EE7B7] animate-pop-in">
+                    {uploadNotice}
+                  </p>
                 )}
-                <span>
-                  {uploading ? t.teacher.uploadingBtn : t.teacher.uploadBtn}
-                </span>
-              </button>
+
+                <button
+                  type="submit"
+                  disabled={uploading}
+                  className="min-h-[48px] px-6 py-2.5 rounded-full bg-[#0F172A] dark:bg-[#1C2830] hover:bg-[#1E293B] dark:hover:bg-[#24333D] text-white font-semibold text-base inline-flex items-center gap-2 transition-colors"
+                >
+                  {uploading ? (
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                  ) : (
+                    <Upload className="w-4 h-4" />
+                  )}
+                  <span>
+                    {uploading ? t.teacher.uploadingBtn : t.teacher.uploadBtn}
+                  </span>
+                </button>
+              </div>
             </form>
           </div>
         </>

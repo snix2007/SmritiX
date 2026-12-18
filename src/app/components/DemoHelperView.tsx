@@ -1,5 +1,12 @@
 import { useEffect, useState } from "react";
-import { AlertTriangle, Database, Loader2, RotateCcw, ShieldAlert } from "lucide-react";
+import {
+  AlertTriangle,
+  Database,
+  FlaskConical,
+  Loader2,
+  RotateCcw,
+  ShieldAlert,
+} from "lucide-react";
 import { api, type DemoJobDto } from "../api";
 import { UI_TEXT, type Lang } from "../i18n";
 
@@ -78,137 +85,24 @@ export function DemoHelperView({
 
   return (
     <div className="space-y-6 animate-fade-up">
-      <div>
-        <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-50 tracking-tight">
-          {t.demo.heading}
-        </h1>
-        <p className="text-base text-slate-600 dark:text-slate-300 mt-1">
-          {t.demo.subtitle}
-        </p>
+      <div className="flex items-start gap-3.5">
+        <div className="w-12 h-12 rounded-[16px] bg-[#CCFBF1] dark:bg-[#115E59] text-[#005C55] dark:text-[#5EEAD4] flex items-center justify-center shrink-0">
+          <FlaskConical className="w-6 h-6" />
+        </div>
+        <div>
+          <h1 className="text-2xl sm:text-3xl font-extrabold text-[#0F172A] dark:text-[#F1F5F9] tracking-tight">
+            {t.demo.heading}
+          </h1>
+          <p className="text-base text-[#334155] dark:text-[#CBD5E1] mt-1">
+            {t.demo.subtitle}
+          </p>
+        </div>
       </div>
-
-      {!isTeacher ? (
-        <div className="p-4 rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-700 flex items-center gap-3 text-base font-medium text-amber-950 dark:text-amber-100">
-          <ShieldAlert className="w-5 h-5 text-amber-700 dark:text-amber-400 shrink-0" />
-          <span>{t.demo.teacherOnlyNote}</span>
-        </div>
-      ) : (
-        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 shadow-xs space-y-4">
-          {!demoMode && (
-            <p className="text-sm font-semibold text-amber-800 dark:text-amber-200">
-              {t.demo.disabledInProd}
-            </p>
-          )}
-
-          <div className="flex flex-wrap gap-4">
-            <button
-              type="button"
-              disabled={!demoMode || isRunning}
-              onClick={() => setPendingAction("seed")}
-              className="min-h-[48px] px-5 py-3 rounded-xl bg-gradient-to-r from-teal-700 to-emerald-600 hover:from-teal-800 hover:to-emerald-700 disabled:opacity-60 shadow-sm text-white font-semibold text-base inline-flex items-center gap-2 hover:-translate-y-0.5 transition-all duration-150 active:scale-[0.985]"
-            >
-              {job?.status === "running" && job.action === "seed" ? (
-                <Loader2 className="w-4 h-4 animate-spin" />
-              ) : (
-                <Database className="w-4 h-4" />
-              )}
-              <span>
-                {job?.status === "running" && job.action === "seed"
-                  ? t.demo.seedingBtn
-                  : t.demo.seedBtn}
-              </span>
-            </button>
-
-            <button
-              type="button"
-              disabled={!demoMode || isRunning}
-              onClick={() => setPendingAction("reset")}
-              className="min-h-[48px] px-5 py-3 rounded-xl border border-rose-300 dark:border-rose-700 text-rose-700 dark:text-rose-300 hover:bg-rose-50 dark:hover:bg-rose-950/40 disabled:opacity-60 font-semibold text-base inline-flex items-center gap-2 transition-all duration-150 active:scale-[0.985]"
-            >
-              <RotateCcw
-                className={`w-4 h-4 ${
-                  job?.status === "running" && job.action === "reset"
-                    ? "animate-spin"
-                    : ""
-                }`}
-              />
-              <span>
-                {job?.status === "running" && job.action === "reset"
-                  ? t.demo.resettingBtn
-                  : t.demo.resetBtn}
-              </span>
-            </button>
-          </div>
-
-          {job && job.status === "running" && (
-            <div className="space-y-2 pt-2 border-t border-slate-200 dark:border-slate-800">
-              <div className="flex items-center justify-between text-sm font-semibold text-slate-700 dark:text-slate-200 tabular-nums">
-                <span>
-                  {t.demo.progressLabel}: {job.currentStepLabel}
-                </span>
-                <span>
-                  {job.completedSteps} / {job.totalSteps} ({job.percent}%)
-                </span>
-              </div>
-              <div className="w-full h-3 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
-                <div
-                  className="h-full bg-gradient-to-r from-teal-600 to-emerald-500 transition-[width] duration-300"
-                  style={{ width: `${Math.max(5, job.percent)}%` }}
-                />
-              </div>
-            </div>
-          )}
-
-          {pendingAction && (
-            <div
-              role="dialog"
-              aria-modal="true"
-              aria-labelledby="demo-confirm-title"
-              className="p-4 rounded-xl border border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-950/40 space-y-3 animate-pop-in"
-            >
-              <div className="flex items-start gap-2.5">
-                <AlertTriangle className="w-5 h-5 text-amber-700 dark:text-amber-400 shrink-0 mt-0.5" />
-                <div>
-                  <h2
-                    id="demo-confirm-title"
-                    className="text-base font-bold text-slate-900 dark:text-slate-50"
-                  >
-                    {pendingAction === "seed"
-                      ? t.demo.confirmSeedTitle
-                      : t.demo.confirmResetTitle}
-                  </h2>
-                  <p className="text-sm text-slate-700 dark:text-slate-200 mt-1">
-                    {pendingAction === "seed"
-                      ? t.demo.confirmSeedBody
-                      : t.demo.confirmResetBody}
-                  </p>
-                </div>
-              </div>
-              <div className="flex flex-wrap gap-3">
-                <button
-                  type="button"
-                  onClick={() => void confirmRunAction(pendingAction)}
-                  className="min-h-[44px] px-4 py-2 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-sm font-semibold"
-                >
-                  {t.demo.confirmActionBtn}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setPendingAction(null)}
-                  className="min-h-[44px] px-4 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100 text-sm font-semibold"
-                >
-                  {t.demo.cancelBtn}
-                </button>
-              </div>
-            </div>
-          )}
-        </div>
-      )}
 
       {notice && (
         <div
           role="status"
-          className="p-4 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-300 dark:border-emerald-700 text-base font-medium text-emerald-900 dark:text-emerald-100 animate-pop-in"
+          className="p-4 rounded-[16px] bg-[#ECFDF5] dark:bg-[#063729] border border-[#A7F3D0] dark:border-[#065F46] text-base font-medium text-[#047857] dark:text-[#6EE7B7] animate-pop-in"
         >
           {notice}
         </div>
@@ -217,23 +111,171 @@ export function DemoHelperView({
       {errorMsg && (
         <div
           role="alert"
-          className="p-4 rounded-xl bg-rose-50 dark:bg-rose-950/50 border border-rose-300 dark:border-rose-800 text-base font-medium text-rose-800 dark:text-rose-200"
+          className="p-4 rounded-[16px] bg-[#FFF1F2] dark:bg-[#3B121D] border border-[#FECDD3] dark:border-[#881337] text-base font-medium text-[#BE123C] dark:text-[#FDA4AF]"
         >
           {errorMsg}
         </div>
       )}
 
-      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 shadow-xs space-y-3">
-        <h2 className="text-lg font-bold text-slate-900 dark:text-slate-50">
-          {t.demo.scriptHeading}
-        </h2>
-        <ol className="space-y-2.5 text-base text-slate-700 dark:text-slate-200">
-          {t.demo.steps.map((step, i) => (
-            <li key={i} className="leading-relaxed">
-              {step}
-            </li>
-          ))}
-        </ol>
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        {/* Left Column: Workspace Controls */}
+        <div className="lg:col-span-5 relative overflow-hidden bg-[#FFFFFF] dark:bg-[#11191E] border border-[#CBD5E1] dark:border-[#2D3D47] rounded-[20px] shadow-sm">
+          <div className="h-1.5 w-full bg-gradient-to-r from-[#0F766E] to-[#047857]" />
+          <div className="p-6 space-y-5">
+            <h2 className="text-lg font-bold text-[#0F172A] dark:text-[#F1F5F9]">
+              {t.demo.controlsTitle}
+            </h2>
+
+            {!isTeacher ? (
+              <div className="p-4 rounded-[14px] bg-[#FFFBEB] dark:bg-[#332106] border border-[#FDE68A] dark:border-[#92400E] flex items-start gap-3 text-sm font-medium text-[#B45309] dark:text-[#FCD34D]">
+                <ShieldAlert className="w-5 h-5 shrink-0 mt-0.5" />
+                <span>{t.demo.teacherOnlyNote}</span>
+              </div>
+            ) : (
+              <div className="space-y-4">
+                {!demoMode && (
+                  <p className="text-sm font-semibold text-[#B45309] dark:text-[#FCD34D]">
+                    {t.demo.disabledInProd}
+                  </p>
+                )}
+
+                <div className="space-y-3">
+                  <button
+                    type="button"
+                    disabled={!demoMode || isRunning}
+                    onClick={() => setPendingAction("seed")}
+                    className="w-full min-h-[48px] px-5 py-3 rounded-full bg-gradient-to-r from-[#0F766E] to-[#047857] hover:from-[#005C55] hover:to-[#047857] disabled:opacity-60 shadow-sm text-white font-semibold text-base inline-flex items-center justify-center gap-2 hover:-translate-y-0.5 transition-all duration-150 active:scale-[0.985]"
+                  >
+                    {job?.status === "running" && job.action === "seed" ? (
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                    ) : (
+                      <Database className="w-4 h-4" />
+                    )}
+                    <span>
+                      {job?.status === "running" && job.action === "seed"
+                        ? t.demo.seedingBtn
+                        : t.demo.seedBtn}
+                    </span>
+                  </button>
+
+                  <button
+                    type="button"
+                    disabled={!demoMode || isRunning}
+                    onClick={() => setPendingAction("reset")}
+                    className="w-full min-h-[48px] px-5 py-3 rounded-full border border-[#FECDD3] dark:border-[#881337] text-[#BE123C] dark:text-[#FDA4AF] hover:bg-[#FFF1F2] dark:hover:bg-[#3B121D] disabled:opacity-60 font-semibold text-base inline-flex items-center justify-center gap-2 transition-all duration-150 active:scale-[0.985]"
+                  >
+                    <RotateCcw
+                      className={`w-4 h-4 ${
+                        job?.status === "running" && job.action === "reset"
+                          ? "animate-spin"
+                          : ""
+                      }`}
+                    />
+                    <span>
+                      {job?.status === "running" && job.action === "reset"
+                        ? t.demo.resettingBtn
+                        : t.demo.resetBtn}
+                    </span>
+                  </button>
+                </div>
+
+                {job && job.status === "running" && (
+                  <div className="space-y-2 pt-3 border-t border-[#CBD5E1]/70 dark:border-[#2D3D47]">
+                    <div className="flex items-center justify-between text-xs font-semibold text-[#334155] dark:text-[#CBD5E1] tabular-nums">
+                      <span>
+                        {t.demo.progressLabel}: {job.currentStepLabel}
+                      </span>
+                      <span>
+                        {job.completedSteps} / {job.totalSteps} ({job.percent}%)
+                      </span>
+                    </div>
+                    <div className="w-full h-2.5 bg-[#E8EEEC] dark:bg-[#1C2830] rounded-full overflow-hidden">
+                      <div
+                        className="h-full bg-gradient-to-r from-[#0F766E] to-[#047857] transition-[width] duration-300"
+                        style={{ width: `${Math.max(5, job.percent)}%` }}
+                      />
+                    </div>
+                  </div>
+                )}
+
+                {pendingAction && (
+                  <div
+                    role="dialog"
+                    aria-modal="true"
+                    aria-labelledby="demo-confirm-title"
+                    className="p-4 rounded-[16px] border border-[#FDE68A] dark:border-[#92400E] bg-[#FFFBEB] dark:bg-[#332106] space-y-3 animate-pop-in"
+                  >
+                    <div className="flex items-start gap-2.5">
+                      <AlertTriangle className="w-5 h-5 text-[#B45309] dark:text-[#FCD34D] shrink-0 mt-0.5" />
+                      <div>
+                        <h3
+                          id="demo-confirm-title"
+                          className="text-base font-bold text-[#0F172A] dark:text-[#F1F5F9]"
+                        >
+                          {pendingAction === "seed"
+                            ? t.demo.confirmSeedTitle
+                            : t.demo.confirmResetTitle}
+                        </h3>
+                        <p className="text-sm text-[#334155] dark:text-[#CBD5E1] mt-1">
+                          {pendingAction === "seed"
+                            ? t.demo.confirmSeedBody
+                            : t.demo.confirmResetBody}
+                        </p>
+                      </div>
+                    </div>
+                    <div className="flex flex-wrap gap-2.5">
+                      <button
+                        type="button"
+                        onClick={() => void confirmRunAction(pendingAction)}
+                        className="min-h-[44px] px-5 py-2 rounded-full bg-[#005C55] hover:bg-[#0F766E] text-white text-sm font-semibold"
+                      >
+                        {t.demo.confirmActionBtn}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setPendingAction(null)}
+                        className="min-h-[44px] px-5 py-2 rounded-full border border-[#CBD5E1] dark:border-[#2D3D47] bg-[#FFFFFF] dark:bg-[#11191E] text-[#0F172A] dark:text-[#F1F5F9] text-sm font-semibold"
+                      >
+                        {t.demo.cancelBtn}
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* Right Column: 5-Step Walkthrough */}
+        <div className="lg:col-span-7 bg-[#FFFFFF] dark:bg-[#11191E] border border-[#CBD5E1] dark:border-[#2D3D47] rounded-[20px] p-6 shadow-sm space-y-5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-lg font-bold text-[#0F172A] dark:text-[#F1F5F9]">
+              {t.demo.scriptHeading}
+            </h2>
+            <span className="px-3 py-1 rounded-full bg-[#CCFBF1] dark:bg-[#115E59] text-[#005C55] dark:text-[#CCFBF1] text-xs font-semibold">
+              {t.demo.presenterGuideBadge}
+            </span>
+          </div>
+
+          <ol className="space-y-3">
+            {t.demo.steps.map((step, i) => {
+              const cleanStep = step.replace(/^\s*[0-9০-৯]+[.)]\s*/, "");
+              return (
+                <li
+                  key={i}
+                  className="p-3.5 rounded-[14px] bg-[#F1F5F4]/80 dark:bg-[#162026] border border-[#CBD5E1]/70 dark:border-[#2D3D47] flex items-start gap-3"
+                >
+                  <span className="w-8 h-8 rounded-full bg-gradient-to-br from-[#0F766E] to-[#047857] text-white text-sm font-bold tabular-nums flex items-center justify-center shrink-0">
+                    {i + 1}
+                  </span>
+                  <span className="text-base text-[#0F172A] dark:text-[#F1F5F9] leading-relaxed pt-0.5">
+                    {cleanStep}
+                  </span>
+                </li>
+              );
+            })}
+          </ol>
+        </div>
       </div>
     </div>
   );

@@ -51,8 +51,19 @@ export const UI_TEXT = {
       subtitle: "Choose a demo student or teacher account (test data only).",
       studentsHeading: "Demo Students (Madhyamik · HS · WBJEE · JEE · NEET)",
       teacherHeading: "Demo Teacher",
+      teacherBadge: "Batch Lead",
       signInBtn: "Continue",
       signingIn: "Signing in...",
+      showcaseBadge: "Madhyamik · HS · WBJEE · JEE · NEET",
+      showcaseTitle: "Turn every mistake into mastery.",
+      showcaseBody:
+        "SmritiX remembers where you slipped, adapts your next question, and helps teachers spot batch-wide patterns in seconds.",
+      statStudentsCount: "10",
+      statStudentsLabel: "Students",
+      statSubjectsCount: "4",
+      statSubjectsLabel: "Subjects",
+      statMasteryCount: "2/2",
+      statMasteryLabel: "Mastery",
     },
     home: {
       greetingPrefix: "Welcome back,",
@@ -65,6 +76,7 @@ export const UI_TEXT = {
       startPractice: "Start practice",
       streakLabel: "Current streak",
       masteryHeading: "Topic mastery",
+      subjectsCountBadge: "4 active",
       targetedMistake: "Next focus",
     },
     practice: {
@@ -136,12 +148,18 @@ export const UI_TEXT = {
       forgotSuccess:
         "All memories and batch events for this account have been erased.",
       loadingNotes: "Recalling your notes…",
+      masteredFooter: "Cleared from your active practice opener.",
     },
     teacher: {
       heading: "Teacher Batch Dashboard",
       batchMetaPrefix: "Batch size",
       activeDemoLabel: "active demo students",
       eventsLabel: "logged events",
+      batchSizeCardTitle: "Batch size",
+      activeStudentsCardTitle: "Active demo students",
+      eventsCardTitle: "Diagnostic events",
+      clustersUnit: "clusters",
+      clusterSingle: "cluster",
       privacyNote:
         "Student private reasoning is hidden; only shared mistake clusters, counts, topics, and statuses appear.",
       mistakesHeading: "Most common mistakes across the batch",
@@ -166,6 +184,8 @@ export const UI_TEXT = {
       heading: "Demo Helper",
       subtitle:
         "Seed all 10 demo students or reset demo spaces for a clean walkthrough.",
+      controlsTitle: "Workspace Controls",
+      presenterGuideBadge: "Presenter guide",
       seedBtn: "Seed test data",
       seedingBtn: "Seeding 10 students…",
       resetBtn: "Reset demo",
@@ -231,8 +251,19 @@ export const UI_TEXT = {
       studentsHeading:
         "ডেমো শিক্ষার্থী (মাধ্যমিক · উচ্চমাধ্যমিক · WBJEE · JEE · NEET)",
       teacherHeading: "ডেমো শিক্ষক",
+      teacherBadge: "ব্যাচ প্রধান",
       signInBtn: "প্রবেশ করুন",
       signingIn: "প্রবেশ করা হচ্ছে...",
+      showcaseBadge: "মাধ্যমিক · উচ্চমাধ্যমিক · WBJEE · JEE · NEET",
+      showcaseTitle: "প্রতিটি ভুলকে পরিণত করো দক্ষতায়।",
+      showcaseBody:
+        "SmritiX মনে রাখে কোথায় ভুল হয়েছে, সেই অনুযায়ী পরবর্তী প্রশ্ন দেয় এবং শিক্ষকদের ব্যাচের সাধারণ ভুল ধরতে সাহায্য করে।",
+      statStudentsCount: "১০",
+      statStudentsLabel: "শিক্ষার্থী",
+      statSubjectsCount: "৪",
+      statSubjectsLabel: "বিষয়",
+      statMasteryCount: "২/২",
+      statMasteryLabel: "আয়ত্ত",
     },
     home: {
       greetingPrefix: "স্বাগতম,",
@@ -245,6 +276,7 @@ export const UI_TEXT = {
       startPractice: "অনুশীলন শুরু করো",
       streakLabel: "বর্তমান স্ট্রিক",
       masteryHeading: "বিষয়ভিত্তিক দক্ষতা",
+      subjectsCountBadge: "৪টি সক্রিয়",
       targetedMistake: "পরবর্তী লক্ষ্য",
     },
     practice: {
@@ -315,12 +347,18 @@ export const UI_TEXT = {
       erasingBtn: "মুছে ফেলা হচ্ছে...",
       forgotSuccess: "তোমার সমস্ত স্মৃতি ও ব্যাচ ইভেন্ট মুছে ফেলা হয়েছে।",
       loadingNotes: "তোমার নোট মনে করা হচ্ছে…",
+      masteredFooter: "সক্রিয় অনুশীলনের শুরু থেকে সরানো হয়েছে।",
     },
     teacher: {
       heading: "শিক্ষক ব্যাচ ড্যাশবোর্ড",
       batchMetaPrefix: "ব্যাচ সংখ্যা",
       activeDemoLabel: "সক্রিয় ডেমো শিক্ষার্থী",
       eventsLabel: "মোট ইভেন্ট",
+      batchSizeCardTitle: "ব্যাচের মোট শিক্ষার্থী",
+      activeStudentsCardTitle: "সক্রিয় ডেমো শিক্ষার্থী",
+      eventsCardTitle: "নথিভুক্ত ইভেন্ট",
+      clustersUnit: "টি গুচ্ছ",
+      clusterSingle: "টি গুচ্ছ",
       privacyNote:
         "শিক্ষার্থীদের ব্যক্তিগত যুক্তি গোপন রাখা হয়েছে; শুধুমাত্র ভুলের গুচ্ছ, সংখ্যা ও অবস্থা দেখানো হচ্ছে।",
       mistakesHeading: "ব্যাচের সবচেয়ে সাধারণ ভুলগুলো",
@@ -344,6 +382,8 @@ export const UI_TEXT = {
       heading: "ডেমো সহায়ক",
       subtitle:
         "সুন্দর ডেমোর জন্য ১০ জন শিক্ষার্থীর ডেটা সিড বা রিসেট করুন।",
+      controlsTitle: "ওয়ার্কস্পেস নিয়ন্ত্রণ",
+      presenterGuideBadge: "উপস্থাপনা নির্দেশিকা",
       seedBtn: "টেস্ট ডেটা সিড করো",
       seedingBtn: "১০ জন শিক্ষার্থীর তথ্য সংরক্ষণ হচ্ছে…",
       resetBtn: "ডেমো রিসেট করো",

@@ -11,23 +11,23 @@ export function StatusChip({
   const label = UI_TEXT[lang].status[status];
   if (status === "mastered") {
     return (
-      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-emerald-300 dark:border-emerald-700 bg-emerald-50 dark:bg-emerald-950/60 text-xs font-bold text-emerald-800 dark:text-emerald-200 whitespace-nowrap">
-        <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
+      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border border-[#A7F3D0] dark:border-[#065F46] bg-[#ECFDF5] dark:bg-[#063729] text-xs font-semibold text-[#047857] dark:text-[#6EE7B7] whitespace-nowrap">
+        <CheckCircle2 className="w-3.5 h-3.5 text-[#047857] dark:text-[#6EE7B7] shrink-0" />
         <span>{label}</span>
       </span>
     );
   }
   if (status === "improving") {
     return (
-      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-sky-300 dark:border-sky-700 bg-sky-50 dark:bg-sky-950/60 text-xs font-bold text-sky-800 dark:text-sky-200 whitespace-nowrap">
-        <TrendingUp className="w-3.5 h-3.5 text-sky-600 dark:text-sky-400" />
+      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border border-[#BAE6FD] dark:border-[#075985] bg-[#F0F9FF] dark:bg-[#0C2D48] text-xs font-semibold text-[#0369A1] dark:text-[#7DD3FC] whitespace-nowrap">
+        <TrendingUp className="w-3.5 h-3.5 text-[#0369A1] dark:text-[#7DD3FC] shrink-0" />
         <span>{label}</span>
       </span>
     );
   }
   return (
-    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-rose-300 dark:border-rose-700 bg-rose-50 dark:bg-rose-950/60 text-xs font-bold text-rose-800 dark:text-rose-200 whitespace-nowrap">
-      <CircleAlert className="w-3.5 h-3.5 text-rose-600 dark:text-rose-400" />
+    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border border-[#FECDD3] dark:border-[#881337] bg-[#FFF1F2] dark:bg-[#3B121D] text-xs font-semibold text-[#BE123C] dark:text-[#FDA4AF] whitespace-nowrap">
+      <CircleAlert className="w-3.5 h-3.5 text-[#BE123C] dark:text-[#FDA4AF] shrink-0" />
       <span>{label}</span>
     </span>
   );
@@ -36,27 +36,33 @@ export function StatusChip({
 export function getSubjectAccent(topicOrKey?: string) {
   if (topicOrKey === "physics" || topicOrKey === "Motion") {
     return {
-      ring: "text-indigo-600 dark:text-indigo-400",
-      borderHover: "hover:border-indigo-500 dark:hover:border-indigo-400",
-      badge: "bg-indigo-50 text-indigo-800 border-indigo-200 dark:bg-indigo-950/60 dark:text-indigo-200 dark:border-indigo-800",
-      bar: "from-indigo-600 to-blue-500",
-      dot: "bg-indigo-600 dark:bg-indigo-400",
+      ring: "text-[#4338CA] dark:text-[#A5B4FC]",
+      borderHover: "hover:border-[#4338CA] dark:hover:border-[#A5B4FC]",
+      badge:
+        "bg-[#E0E7FF] text-[#3730A3] border-[#C7D2FE] dark:bg-[#312E81] dark:text-[#E0E7FF] dark:border-[#4338CA]",
+      bar: "from-[#4338CA] to-[#6366F1]",
+      progressFill: "bg-[#4338CA] dark:bg-[#A5B4FC]",
+      dot: "bg-[#4338CA] dark:bg-[#A5B4FC]",
     };
   }
   if (topicOrKey === "chemistry" || topicOrKey === "Acids & Reactions") {
     return {
-      ring: "text-violet-600 dark:text-violet-400",
-      borderHover: "hover:border-violet-500 dark:hover:border-violet-400",
-      badge: "bg-violet-50 text-violet-800 border-violet-200 dark:bg-violet-950/60 dark:text-violet-200 dark:border-violet-800",
-      bar: "from-violet-600 to-purple-500",
-      dot: "bg-violet-600 dark:bg-violet-400",
+      ring: "text-[#BE123C] dark:text-[#FDA4AF]",
+      borderHover: "hover:border-[#BE123C] dark:hover:border-[#FDA4AF]",
+      badge:
+        "bg-[#FFF1F2] text-[#BE123C] border-[#FECDD3] dark:bg-[#3B121D] dark:text-[#FDA4AF] dark:border-[#881337]",
+      bar: "from-[#BE123C] to-[#E11D48]",
+      progressFill: "bg-[#BE123C] dark:bg-[#FDA4AF]",
+      dot: "bg-[#BE123C] dark:bg-[#FDA4AF]",
     };
   }
   return {
-    ring: "text-teal-600 dark:text-teal-400",
-    borderHover: "hover:border-teal-600 dark:hover:border-teal-400",
-    badge: "bg-teal-50 text-teal-800 border-teal-200 dark:bg-teal-950/60 dark:text-teal-200 dark:border-teal-800",
-    bar: "from-teal-600 to-emerald-500",
-    dot: "bg-teal-600 dark:bg-teal-400",
+    ring: "text-[#005C55] dark:text-[#5EEAD4]",
+    borderHover: "hover:border-[#005C55] dark:hover:border-[#5EEAD4]",
+    badge:
+      "bg-[#CCFBF1] text-[#0F766E] border-[#99F6E4] dark:bg-[#115E59] dark:text-[#CCFBF1] dark:border-[#0F766E]",
+    bar: "from-[#0F766E] to-[#047857]",
+    progressFill: "bg-[#005C55] dark:bg-[#5EEAD4]",
+    dot: "bg-[#005C55] dark:bg-[#5EEAD4]",
   };
 }

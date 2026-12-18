@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Award, Loader2, Pencil, RefreshCw, Trash2 } from "lucide-react";
+import { Award, Brain, Loader2, Pencil, RefreshCw, Trash2 } from "lucide-react";
 import { api, type RememberDto } from "../api";
 import { UI_TEXT, formatIstDateTime, type Lang } from "../i18n";
 import { StatusChip } from "./StatusChip";
@@ -86,20 +86,25 @@ export function RememberView({ lang, onForgotten }: RememberViewProps) {
   return (
     <div className="space-y-6 animate-fade-up">
       <div className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-50 tracking-tight">
-            {t.remember.heading}
-          </h1>
-          <p className="text-base text-slate-600 dark:text-slate-300 mt-1">
-            {t.remember.subtitle}
-          </p>
+        <div className="flex items-start gap-3.5">
+          <div className="w-12 h-12 rounded-[16px] bg-[#CCFBF1] dark:bg-[#115E59] text-[#005C55] dark:text-[#5EEAD4] flex items-center justify-center shrink-0">
+            <Brain className="w-6 h-6" />
+          </div>
+          <div>
+            <h1 className="text-2xl sm:text-3xl font-extrabold text-[#0F172A] dark:text-[#F1F5F9] tracking-tight">
+              {t.remember.heading}
+            </h1>
+            <p className="text-base text-[#334155] dark:text-[#CBD5E1] mt-1">
+              {t.remember.subtitle}
+            </p>
+          </div>
         </div>
 
         <button
           type="button"
           onClick={() => void load()}
           disabled={loading}
-          className="min-h-[44px] px-4 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm font-semibold text-slate-800 dark:text-slate-100 inline-flex items-center gap-2 transition-all duration-150 active:scale-[0.985] whitespace-nowrap"
+          className="min-h-[44px] px-5 py-2 rounded-full border border-[#CBD5E1] dark:border-[#2D3D47] bg-[#FFFFFF] dark:bg-[#11191E] hover:bg-[#F1F5F4] dark:hover:bg-[#162026] text-sm font-semibold text-[#0F172A] dark:text-[#F1F5F9] inline-flex items-center gap-2 transition-all duration-150 active:scale-[0.985] whitespace-nowrap"
         >
           <RefreshCw className={`w-4 h-4 ${loading ? "animate-spin" : ""}`} />
           <span>{t.remember.refreshBtn}</span>
@@ -109,7 +114,7 @@ export function RememberView({ lang, onForgotten }: RememberViewProps) {
       {notice && (
         <div
           role="status"
-          className="p-4 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-300 dark:border-emerald-700 text-base font-medium text-emerald-900 dark:text-emerald-100 animate-pop-in"
+          className="p-4 rounded-[16px] bg-[#ECFDF5] dark:bg-[#063729] border border-[#A7F3D0] dark:border-[#065F46] text-base font-medium text-[#047857] dark:text-[#6EE7B7] animate-pop-in"
         >
           {notice}
         </div>
@@ -118,7 +123,7 @@ export function RememberView({ lang, onForgotten }: RememberViewProps) {
       {errorMsg && (
         <div
           role="alert"
-          className="p-4 rounded-xl bg-rose-50 dark:bg-rose-950/50 border border-rose-300 dark:border-rose-800 text-base font-medium text-rose-800 dark:text-rose-200"
+          className="p-4 rounded-[16px] bg-[#FFF1F2] dark:bg-[#3B121D] border border-[#FECDD3] dark:border-[#881337] text-base font-medium text-[#BE123C] dark:text-[#FDA4AF]"
         >
           {errorMsg}
         </div>
@@ -126,68 +131,81 @@ export function RememberView({ lang, onForgotten }: RememberViewProps) {
 
       {loading ? (
         <div className="space-y-4">
-          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 space-y-3">
-            <div className="flex items-center gap-2 text-sm font-semibold text-teal-800 dark:text-teal-300">
+          <div className="bg-[#FFFFFF] dark:bg-[#11191E] border border-[#CBD5E1] dark:border-[#2D3D47] rounded-[20px] p-5 space-y-3">
+            <div className="flex items-center gap-2 text-sm font-semibold text-[#005C55] dark:text-[#5EEAD4]">
               <Loader2 className="w-4 h-4 animate-spin" />
               <span>{t.remember.loadingNotes}</span>
             </div>
-            <div className="h-20 rounded-xl bg-slate-100 dark:bg-slate-800 skeleton-shimmer" />
+            <div className="h-24 rounded-[14px] bg-[#F1F5F4] dark:bg-[#162026] skeleton-shimmer" />
           </div>
-          <div className="h-44 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 skeleton-shimmer" />
+          <div className="h-44 rounded-[20px] bg-[#FFFFFF] dark:bg-[#11191E] border border-[#CBD5E1] dark:border-[#2D3D47] skeleton-shimmer" />
         </div>
       ) : (
         <>
-          {/* Live context() output */}
-          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-xs space-y-2">
-            <h2 className="text-base font-bold text-slate-900 dark:text-slate-50">
-              {t.remember.contextHeading}
-            </h2>
-            <p className="text-sm text-slate-700 dark:text-slate-200 whitespace-pre-wrap leading-relaxed">
-              {data?.contextText}
-            </p>
-          </div>
-
-          {/* Visible Mastered Misconceptions History */}
-          {masteredStates.length > 0 && (
-            <div className="bg-emerald-50/70 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800 rounded-2xl p-5 space-y-3">
-              <h2 className="text-base font-bold text-emerald-950 dark:text-emerald-100 flex items-center gap-2">
-                <Award className="w-5 h-5 text-emerald-600 dark:text-emerald-400" />
-                <span>{t.remember.masteredHeading}</span>
-              </h2>
-              <div className="space-y-2.5">
-                {masteredStates.map((st) => (
-                  <div
-                    key={st.misconceptionId}
-                    className="p-3.5 rounded-xl bg-white dark:bg-slate-900 border border-emerald-200 dark:border-emerald-800 flex flex-wrap items-center justify-between gap-2"
-                  >
-                    <div>
-                      <p className="text-xs font-semibold text-slate-600 dark:text-slate-300">
-                        {st.topic} · {formatIstDateTime(st.lastUpdated)}
-                      </p>
-                      <p className="text-sm font-bold text-slate-900 dark:text-slate-100 mt-0.5">
-                        {st.misconceptionLabel}
-                      </p>
-                    </div>
-                    <StatusChip status="mastered" lang={lang} />
-                  </div>
-                ))}
+          {/* Live context() output + Mastered History Split */}
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            <div
+              className={`${
+                masteredStates.length > 0 ? "lg:col-span-7" : "lg:col-span-12"
+              } relative overflow-hidden bg-[#FFFFFF] dark:bg-[#11191E] border border-[#CBD5E1] dark:border-[#2D3D47] rounded-[20px] shadow-sm`}
+            >
+              <div className="h-1.5 w-full bg-gradient-to-r from-[#0F766E] to-[#047857]" />
+              <div className="p-5 sm:p-6 space-y-3">
+                <h2 className="text-lg font-bold text-[#0F172A] dark:text-[#F1F5F9]">
+                  {t.remember.contextHeading}
+                </h2>
+                <div className="p-4 rounded-[14px] bg-[#F1F5F4]/80 dark:bg-[#162026] border border-[#CBD5E1]/70 dark:border-[#2D3D47]">
+                  <p className="text-sm text-[#334155] dark:text-[#CBD5E1] whitespace-pre-wrap leading-relaxed">
+                    {data?.contextText}
+                  </p>
+                </div>
               </div>
             </div>
-          )}
+
+            {masteredStates.length > 0 && (
+              <div className="lg:col-span-5 bg-[#ECFDF5] dark:bg-[#063729]/45 border border-[#A7F3D0] dark:border-[#065F46] rounded-[20px] p-5 sm:p-6 shadow-sm space-y-3.5">
+                <h2 className="text-lg font-bold text-[#047857] dark:text-[#6EE7B7] flex items-center gap-2">
+                  <Award className="w-5 h-5 shrink-0" />
+                  <span>{t.remember.masteredHeading}</span>
+                </h2>
+                <div className="space-y-2.5">
+                  {masteredStates.map((st) => (
+                    <div
+                      key={st.misconceptionId}
+                      className="p-3.5 rounded-[14px] bg-[#FFFFFF] dark:bg-[#11191E] border border-[#A7F3D0] dark:border-[#065F46] flex flex-wrap items-center justify-between gap-2"
+                    >
+                      <div>
+                        <p className="text-xs font-semibold text-[#334155] dark:text-[#CBD5E1]">
+                          {st.topic} · {formatIstDateTime(st.lastUpdated)}
+                        </p>
+                        <p className="text-sm font-bold text-[#0F172A] dark:text-[#F1F5F9] mt-0.5">
+                          {st.misconceptionLabel}
+                        </p>
+                      </div>
+                      <StatusChip status="mastered" lang={lang} />
+                    </div>
+                  ))}
+                </div>
+                <p className="text-xs font-medium text-[#047857] dark:text-[#6EE7B7]">
+                  {t.remember.masteredFooter}
+                </p>
+              </div>
+            )}
+          </div>
 
           {/* Individual stored memories with "This is wrong" */}
-          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-xs divide-y divide-slate-200 dark:divide-slate-800">
-            <div className="p-5 flex items-center justify-between">
-              <h2 className="text-base font-bold text-slate-900 dark:text-slate-50">
+          <div className="bg-[#FFFFFF] dark:bg-[#11191E] border border-[#CBD5E1] dark:border-[#2D3D47] rounded-[20px] shadow-sm divide-y divide-[#CBD5E1]/70 dark:divide-[#2D3D47] overflow-hidden">
+            <div className="p-5 sm:px-6 flex items-center justify-between">
+              <h2 className="text-lg font-bold text-[#0F172A] dark:text-[#F1F5F9]">
                 {t.remember.memoriesHeading}
               </h2>
-              <span className="text-sm font-bold tabular-nums text-slate-600 dark:text-slate-300">
+              <span className="px-3 py-1 rounded-full bg-[#F1F5F4] dark:bg-[#162026] border border-[#CBD5E1] dark:border-[#2D3D47] text-xs font-bold tabular-nums text-[#334155] dark:text-[#CBD5E1]">
                 {data?.total ?? 0}
               </span>
             </div>
 
             {!data || data.memories.length === 0 ? (
-              <p className="p-5 text-base text-slate-600 dark:text-slate-300">
+              <p className="p-6 text-base text-[#334155] dark:text-[#CBD5E1]">
                 {t.remember.emptyMemories}
               </p>
             ) : (
@@ -197,12 +215,19 @@ export function RememberView({ lang, onForgotten }: RememberViewProps) {
                   .toLowerCase()
                   .includes("mastered");
                 return (
-                  <div key={mem.id} className="p-5 space-y-3">
+                  <div
+                    key={mem.id}
+                    className={`p-5 sm:px-6 space-y-3 border-l-4 ${
+                      isMasteredNote
+                        ? "border-l-[#047857] dark:border-l-[#6EE7B7]"
+                        : "border-l-[#005C55] dark:border-l-[#5EEAD4]"
+                    }`}
+                  >
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <p className="text-xs font-semibold text-slate-600 dark:text-slate-300 tabular-nums">
+                      <span className="px-2.5 py-0.5 rounded-full bg-[#F1F5F4] dark:bg-[#162026] text-xs font-semibold text-[#334155] dark:text-[#CBD5E1] tabular-nums">
                         #{mem.id}
                         {timestamp ? ` · ${formatIstDateTime(timestamp)}` : ""}
-                      </p>
+                      </span>
                       {isMasteredNote && (
                         <StatusChip status="mastered" lang={lang} />
                       )}
@@ -214,14 +239,14 @@ export function RememberView({ lang, onForgotten }: RememberViewProps) {
                           rows={2}
                           value={editText}
                           onChange={(e) => setEditText(e.target.value)}
-                          className="w-full px-3.5 py-2.5 text-base rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-50"
+                          className="w-full px-3.5 py-2.5 text-base rounded-[14px] border border-[#CBD5E1] dark:border-[#2D3D47] bg-[#F7FAF8] dark:bg-[#0B1114] text-[#0F172A] dark:text-[#F1F5F9]"
                         />
-                        <div className="flex flex-wrap gap-2">
+                        <div className="flex flex-wrap gap-2.5">
                           <button
                             type="button"
                             disabled={savingEdit}
                             onClick={() => void handleSaveCorrection(mem.id)}
-                            className="min-h-[44px] px-4 py-2 rounded-xl bg-gradient-to-r from-teal-700 to-emerald-600 hover:from-teal-800 hover:to-emerald-700 text-white text-sm font-semibold inline-flex items-center gap-1.5"
+                            className="min-h-[44px] px-5 py-2 rounded-full bg-gradient-to-r from-[#0F766E] to-[#047857] hover:from-[#005C55] hover:to-[#047857] text-white text-sm font-semibold inline-flex items-center gap-1.5"
                           >
                             {savingEdit && (
                               <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -231,7 +256,7 @@ export function RememberView({ lang, onForgotten }: RememberViewProps) {
                           <button
                             type="button"
                             onClick={() => setEditingId(null)}
-                            className="min-h-[44px] px-4 py-2 rounded-xl border border-slate-300 dark:border-slate-700 text-sm font-semibold text-slate-800 dark:text-slate-100"
+                            className="min-h-[44px] px-5 py-2 rounded-full border border-[#CBD5E1] dark:border-[#2D3D47] text-sm font-semibold text-[#0F172A] dark:text-[#F1F5F9]"
                           >
                             {t.remember.cancelBtn}
                           </button>
@@ -239,7 +264,7 @@ export function RememberView({ lang, onForgotten }: RememberViewProps) {
                       </div>
                     ) : (
                       <>
-                        <p className="text-base text-slate-800 dark:text-slate-100 leading-relaxed">
+                        <p className="text-base text-[#0F172A] dark:text-[#F1F5F9] leading-relaxed">
                           {cleanMemoryText(mem.text)}
                         </p>
                         <button
@@ -248,7 +273,7 @@ export function RememberView({ lang, onForgotten }: RememberViewProps) {
                             setEditingId(mem.id);
                             setEditText(mem.text);
                           }}
-                          className="min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-sm font-semibold text-slate-800 dark:text-slate-100 inline-flex items-center gap-1.5 transition-colors"
+                          className="min-h-[44px] px-4 py-2 rounded-full border border-[#CBD5E1] dark:border-[#2D3D47] hover:bg-[#F1F5F4] dark:hover:bg-[#162026] text-sm font-semibold text-[#0F172A] dark:text-[#F1F5F9] inline-flex items-center gap-1.5 transition-colors"
                         >
                           <Pencil className="w-4 h-4" />
                           <span>{t.remember.wrongBtn}</span>
@@ -264,22 +289,27 @@ export function RememberView({ lang, onForgotten }: RememberViewProps) {
       )}
 
       {/* Forget me */}
-      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 shadow-xs space-y-4">
-        <div>
-          <h2 className="text-lg font-bold text-slate-900 dark:text-slate-50">
-            {t.remember.forgetHeading}
-          </h2>
-          <p className="text-base text-slate-600 dark:text-slate-300 mt-1">
-            {t.remember.forgetSub}
-          </p>
+      <div className="bg-[#FFFFFF] dark:bg-[#11191E] border border-[#FECDD3] dark:border-[#881337] rounded-[20px] p-6 shadow-sm space-y-4">
+        <div className="flex items-start gap-3.5">
+          <div className="w-11 h-11 rounded-[14px] bg-[#FFF1F2] dark:bg-[#3B121D] text-[#BE123C] dark:text-[#FDA4AF] flex items-center justify-center shrink-0">
+            <Trash2 className="w-5 h-5" />
+          </div>
+          <div>
+            <h2 className="text-lg font-bold text-[#0F172A] dark:text-[#F1F5F9]">
+              {t.remember.forgetHeading}
+            </h2>
+            <p className="text-base text-[#334155] dark:text-[#CBD5E1] mt-1">
+              {t.remember.forgetSub}
+            </p>
+          </div>
         </div>
 
         {confirmForget ? (
-          <div className="p-4 rounded-xl bg-rose-50 dark:bg-rose-950/50 border border-rose-300 dark:border-rose-800 space-y-3 animate-pop-in">
-            <p className="text-base font-bold text-rose-900 dark:text-rose-100">
+          <div className="p-4 rounded-[16px] bg-[#FFF1F2] dark:bg-[#3B121D] border border-[#FECDD3] dark:border-[#881337] space-y-3 animate-pop-in">
+            <p className="text-base font-bold text-[#BE123C] dark:text-[#FDA4AF]">
               {t.remember.confirmTitle}
             </p>
-            <p className="text-sm text-rose-800 dark:text-rose-200">
+            <p className="text-sm text-[#334155] dark:text-[#CBD5E1]">
               {t.remember.confirmBody}
             </p>
             <div className="flex flex-wrap gap-3">
@@ -287,7 +317,7 @@ export function RememberView({ lang, onForgotten }: RememberViewProps) {
                 type="button"
                 disabled={forgetting}
                 onClick={() => void handleForget()}
-                className="min-h-[48px] px-5 py-2.5 rounded-xl bg-rose-700 hover:bg-rose-800 text-white font-semibold text-base inline-flex items-center gap-2"
+                className="min-h-[48px] px-6 py-2.5 rounded-full bg-[#BA1A1A] hover:bg-[#991B1B] text-white font-semibold text-base inline-flex items-center gap-2"
               >
                 {forgetting && <Loader2 className="w-4 h-4 animate-spin" />}
                 <span>
@@ -298,7 +328,7 @@ export function RememberView({ lang, onForgotten }: RememberViewProps) {
                 type="button"
                 disabled={forgetting}
                 onClick={() => setConfirmForget(false)}
-                className="min-h-[48px] px-5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 font-semibold text-base"
+                className="min-h-[48px] px-6 py-2.5 rounded-full border border-[#CBD5E1] dark:border-[#2D3D47] bg-[#FFFFFF] dark:bg-[#11191E] text-[#0F172A] dark:text-[#F1F5F9] font-semibold text-base"
               >
                 {t.remember.cancelBtn}
               </button>
@@ -308,7 +338,7 @@ export function RememberView({ lang, onForgotten }: RememberViewProps) {
           <button
             type="button"
             onClick={() => setConfirmForget(true)}
-            className="min-h-[48px] px-5 py-2.5 rounded-xl border border-rose-300 dark:border-rose-700 text-rose-700 dark:text-rose-300 hover:bg-rose-50 dark:hover:bg-rose-950/40 font-semibold text-base inline-flex items-center gap-2 transition-colors"
+            className="min-h-[48px] px-6 py-2.5 rounded-full border border-[#FECDD3] dark:border-[#881337] text-[#BE123C] dark:text-[#FDA4AF] hover:bg-[#FFF1F2] dark:hover:bg-[#3B121D] font-semibold text-base inline-flex items-center gap-2 transition-colors"
           >
             <Trash2 className="w-4 h-4" />
             <span>{t.remember.forgetBtn}</span>

@@ -54,8 +54,8 @@ function getInitialTab(role?: "student" | "teacher"): TabId {
 function RouteFallback() {
   return (
     <div className="space-y-4">
-      <div className="h-24 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 skeleton-shimmer" />
-      <div className="h-52 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 skeleton-shimmer" />
+      <div className="h-24 rounded-[20px] bg-[#FFFFFF] dark:bg-[#11191E] border border-[#CBD5E1] dark:border-[#2D3D47] skeleton-shimmer" />
+      <div className="h-52 rounded-[20px] bg-[#FFFFFF] dark:bg-[#11191E] border border-[#CBD5E1] dark:border-[#2D3D47] skeleton-shimmer" />
     </div>
   );
 }
@@ -149,44 +149,52 @@ export default function App() {
         ];
 
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-slate-950 flex flex-col">
+    <div className="min-h-screen bg-[#F7FAF8] dark:bg-[#0B1114] text-[#0F172A] dark:text-[#F1F5F9] flex flex-col">
+      {/* Stitch Top Brand Accent Line */}
+      <div className="h-1 w-full bg-gradient-to-r from-[#0F766E] via-[#047857] to-[#4338CA] shrink-0" />
+
       {/* Desktop & Mobile Top Header */}
-      <header className="sticky top-0 z-30 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-b border-slate-200 dark:border-slate-800">
-        <div className="max-w-6xl mx-auto h-14 px-4 sm:px-6 flex items-center justify-between gap-6">
-          <div className="flex items-center gap-2 shrink-0">
-            <div className="w-7 h-7 rounded-lg bg-gradient-to-br from-teal-600 to-emerald-600 text-white font-display font-bold text-sm flex items-center justify-center">
+      <header className="sticky top-0 z-30 bg-[#FFFFFF]/95 dark:bg-[#11191E]/95 backdrop-blur-md border-b border-[#CBD5E1] dark:border-[#2D3D47]">
+        <div className="max-w-6xl mx-auto h-16 px-4 sm:px-6 flex items-center justify-between gap-4">
+          <div className="flex items-center gap-2.5 shrink-0">
+            <div className="w-9 h-9 rounded-[12px] bg-gradient-to-br from-[#0F766E] to-[#047857] text-white font-display font-bold text-base flex items-center justify-center shadow-sm">
               S
             </div>
-            <span className="font-display text-lg font-bold tracking-tight bg-gradient-to-r from-teal-700 to-emerald-600 dark:from-teal-300 dark:to-emerald-400 bg-clip-text text-transparent whitespace-nowrap">
+            <span className="font-display text-xl font-bold tracking-tight text-[#005C55] dark:text-[#5EEAD4] whitespace-nowrap">
               {t.brand}
             </span>
           </div>
 
           <nav
             aria-label="Primary"
-            className="hidden md:flex items-center gap-6 text-sm font-medium"
+            className="hidden md:flex items-center gap-1 bg-[#F1F5F4] dark:bg-[#162026] p-1 rounded-full border border-[#CBD5E1] dark:border-[#2D3D47]"
           >
-            {navItems.map((item) => (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => navigateTab(item.id)}
-                className={`py-1.5 border-b-2 transition-colors whitespace-nowrap shrink-0 ${
-                  tab === item.id
-                    ? "border-teal-600 dark:border-teal-400 text-slate-900 dark:text-slate-50 font-bold"
-                    : "border-transparent text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-slate-50"
-                }`}
-              >
-                {item.label}
-              </button>
-            ))}
+            {navItems.map((item) => {
+              const Icon = item.icon;
+              const active = tab === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => navigateTab(item.id)}
+                  className={`min-h-[38px] px-4 py-1.5 rounded-full text-sm font-semibold inline-flex items-center gap-1.5 transition-all duration-150 whitespace-nowrap shrink-0 ${
+                    active
+                      ? "bg-gradient-to-r from-[#0F766E] to-[#047857] text-white shadow-sm"
+                      : "text-[#334155] dark:text-[#CBD5E1] hover:text-[#0F172A] dark:hover:text-[#F1F5F9]"
+                  }`}
+                >
+                  <Icon className="w-4 h-4 shrink-0" />
+                  <span>{item.label}</span>
+                </button>
+              );
+            })}
           </nav>
 
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex items-center gap-2.5 shrink-0">
             <button
               type="button"
               onClick={() => setLang((prev) => (prev === "en" ? "bn" : "en"))}
-              className="min-h-[40px] px-3 py-1.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-semibold text-slate-800 dark:text-slate-100 whitespace-nowrap"
+              className="min-h-[44px] px-4 py-1.5 rounded-full border border-[#CBD5E1] dark:border-[#2D3D47] bg-[#FFFFFF] dark:bg-[#1C2830] hover:bg-[#F1F5F4] dark:hover:bg-[#24333D] text-sm font-semibold text-[#0F172A] dark:text-[#F1F5F9] transition-colors whitespace-nowrap"
             >
               {t.controls.langLabel}
             </button>
@@ -194,23 +202,23 @@ export default function App() {
               type="button"
               onClick={() => setDark((prev) => !prev)}
               aria-label={dark ? t.controls.lightLabel : t.controls.darkLabel}
-              className="min-h-[40px] min-w-[40px] px-2.5 py-1.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-200 inline-flex items-center justify-center"
+              className="min-h-[44px] min-w-[44px] w-[44px] h-[44px] rounded-full border border-[#CBD5E1] dark:border-[#2D3D47] bg-[#FFFFFF] dark:bg-[#1C2830] hover:bg-[#F1F5F4] dark:hover:bg-[#24333D] text-[#334155] dark:text-[#CBD5E1] inline-flex items-center justify-center transition-colors"
             >
               {dark ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
             </button>
             <button
               type="button"
               onClick={() => void handleSignOut()}
-              className="min-h-[40px] px-3 py-1.5 rounded-xl bg-slate-900 dark:bg-slate-800 hover:bg-slate-800 text-white text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap"
+              className="min-h-[44px] px-4 py-1.5 rounded-full bg-[#0F172A] dark:bg-[#1C2830] hover:bg-[#1E293B] dark:hover:bg-[#24333D] text-white text-sm font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap"
             >
-              <LogOut className="w-3.5 h-3.5" />
+              <LogOut className="w-4 h-4" />
               <span className="hidden sm:inline">{t.nav.signOut}</span>
             </button>
           </div>
         </div>
       </header>
 
-      <main className="flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 pt-6 pb-24 md:pb-12">
+      <main className="flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 pt-7 pb-28 md:pb-12">
         <Suspense fallback={<RouteFallback />}>
           {tab === "home" && user.role === "student" && (
             <StudentHomeView
@@ -253,31 +261,32 @@ export default function App() {
         </Suspense>
       </main>
 
-      {/* Mobile Bottom Nav */}
+      {/* Floating Mobile Bottom Dock */}
       <nav
         aria-label="Mobile navigation"
-        className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-t border-slate-200 dark:border-slate-800"
+        className="md:hidden fixed bottom-3 inset-x-3 z-40 bg-[#FFFFFF]/95 dark:bg-[#11191E]/95 backdrop-blur-md border border-[#CBD5E1] dark:border-[#2D3D47] rounded-[20px] shadow-lg"
       >
         <div
-          className={`grid h-16 ${
+          className={`grid h-16 px-1.5 items-center ${
             navItems.length === 2 ? "grid-cols-2" : "grid-cols-4"
           }`}
         >
           {navItems.map((item) => {
             const Icon = item.icon;
+            const active = tab === item.id;
             return (
               <button
                 key={item.id}
                 type="button"
                 onClick={() => navigateTab(item.id)}
-                className={`min-h-[48px] flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium ${
-                  tab === item.id
-                    ? "text-teal-700 dark:text-teal-300 font-bold"
-                    : "text-slate-600 dark:text-slate-300"
+                className={`min-h-[48px] rounded-[14px] flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium transition-colors ${
+                  active
+                    ? "bg-[#CCFBF1]/60 dark:bg-[#115E59]/50 text-[#005C55] dark:text-[#5EEAD4] font-bold"
+                    : "text-[#334155] dark:text-[#CBD5E1]"
                 }`}
               >
                 <Icon className="w-5 h-5" />
-                <span className="truncate max-w-[68px]">{item.label}</span>
+                <span className="truncate max-w-[72px]">{item.label}</span>
               </button>
             );
           })}

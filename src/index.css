@@ -4,6 +4,10 @@
 @theme {
   --font-display: "Plus Jakarta Sans", "Noto Sans Bengali", system-ui, sans-serif;
   --font-sans: "DM Sans", "Noto Sans Bengali", system-ui, sans-serif;
+  --color-brand-emerald: #047857;
+  --color-brand-teal: #0F766E;
+  --color-streak-amber: #F59E0B;
+  --color-streak-orange: #EA580C;
 }
 
 @layer base {
@@ -14,7 +18,13 @@
   }
 
   body {
-    @apply bg-slate-50 text-slate-800 dark:bg-slate-950 dark:text-slate-100;
+    background-color: #F7FAF8;
+    color: #0F172A;
+  }
+
+  html.dark body {
+    background-color: #0B1114;
+    color: #F1F5F9;
   }
 
   h1, h2, h3, .font-display {
@@ -26,8 +36,16 @@
   input:focus-visible,
   textarea:focus-visible,
   select:focus-visible {
-    outline: 2px solid #0d9488;
+    outline: 2px solid #005C55;
     outline-offset: 2px;
+  }
+
+  html.dark button:focus-visible,
+  html.dark a:focus-visible,
+  html.dark input:focus-visible,
+  html.dark textarea:focus-visible,
+  html.dark select:focus-visible {
+    outline-color: #5EEAD4;
   }
 }
 
