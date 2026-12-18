@@ -93,14 +93,33 @@ Source diagram: [`docs/architecture.svg`](./docs/architecture.svg).
 
 ## Project structure
 
-- [`src/memory/memory.ts`](./src/memory/memory.ts) — Single Geniffy gateway module (only file importing `geniffy`)
-- [`src/server/tutor.ts`](./src/server/tutor.ts) — Gemini Interactions API (`GEMINI_MODEL`, default `gemini-flash-latest`), per-serve option shuffling, variant validator, closed misconception diagnosis, and class planner
-- [`src/server/roster.ts`](./src/server/roster.ts) — Demo accounts, signed `HttpOnly` cookie sessions, `Origin`/`Host` guard, `DEMO_MODE` / `ALLOW_BEARER` env guards
-- [`data/questionBank.ts`](./data/questionBank.ts) — 44 bilingual English & Bengali questions + syllabus seed text
-- [`src/app/`](./src/app/) — Bilingual React + Tailwind UI (Student Home, Practice, Mastery Map, Memory, Teacher Dashboard, `/demo`)
-- [`server.ts`](./server.ts) — Express API + Vite dev / production static serving with startup Gemini self-test and JSON `/api/*` 404 handler
-- [`scripts/`](./scripts/) — `start-prod.ts`, `seed.ts`, `verify_geniffy.ts`, `spike_events.ts`
-- [`tests/memory.test.ts`](./tests/memory.test.ts) — Offline unit + shuffle/validation/i18n/auth + Geniffy integration tests
+```text
+.
+├── server.ts                  # Express API + Vite dev / prod static server + /api/selftest
+├── data/
+│   └── questionBank.ts        # 44 bilingual English & Bengali questions + syllabus seed text
+├── src/
+│   ├── memory/
+│   │   └── memory.ts          # Sole Geniffy gateway module (spaces, briefing, correct, forget)
+│   ├── server/
+│   │   ├── roster.ts          # Demo accounts, signed HttpOnly cookie sessions, env guards
+│   │   └── tutor.ts           # Gemini Interactions API, shuffling, diagnosis, class planner
+│   └── app/                   # Bilingual React + Tailwind UI
+│       ├── i18n.ts            # English & Bengali strings
+│       ├── api.ts             # Typed API client
+│       └── components/        # SignIn, Home, Practice, Mastery, Remember, Teacher, Demo, Verify
+├── scripts/
+│   ├── start-prod.ts          # Cross-platform production runner
+│   ├── seed.ts                # Demo batch seeder
+│   ├── verify_geniffy.ts      # Live Geniffy integration verification
+│   └── spike_events.ts        # Event consolidation spike script
+├── tests/
+│   └── memory.test.ts         # Offline unit + shuffle/validation/i18n/auth tests
+└── docs/
+    ├── architecture.png       # System architecture diagram
+    ├── architecture.svg       # Source SVG diagram
+    └── slides.pdf             # Placeholder PDF (replace with final deck)
+```
 
 ---
 
@@ -144,19 +163,35 @@ Source diagram: [`docs/architecture.svg`](./docs/architecture.svg).
 
 ## Tech stack
 
-- **Memory**: Geniffy (`geniffy` TypeScript SDK v0.8.0)
-- **AI**: Google Gemini Interactions API (`@google/genai`, configurable `GEMINI_MODEL`, default `gemini-flash-latest`) with deterministic offline fallback
-- **Backend**: Node.js, Express, TypeScript (`tsx`)
-- **Frontend**: React 19, Vite 8, Tailwind CSS v4 (`Plus Jakarta Sans`, `DM Sans`, `Noto Sans Bengali`)
+| Layer | Technology |
+| :--- | :--- |
+| Memory | Geniffy (`geniffy` TypeScript SDK v0.8.0) |
+| AI | Google Gemini Interactions API (`@google/genai`, configurable `GEMINI_MODEL`, default `gemini-flash-latest`) with deterministic offline fallback |
+| Backend | Node.js, Express 4, TypeScript (`tsx`) |
+| Frontend | React 19, Vite 8, Tailwind CSS v4 (`Plus Jakarta Sans`, `DM Sans`, `Noto Sans Bengali`), Lucide icons |
 
 ---
 
 ## Team
 
-| Role | Name | GitHub |
+| Name | Role | GitHub |
 | :--- | :--- | :--- |
-| Team Lead | **Snigdha Sarkar** | https://github.com/snix2007 |
-| Member 2 | **Khurram Mahmood** | https://github.com/khurram6790 |
+| **Snigdha Sarkar** | Team Lead | https://github.com/snix2007 |
+| **Khurram Mahmood** | Member 2 | https://github.com/khurram6790 |
+
+---
+
+## Built with Geniffy (MCP)
+
+> **TODO**: Attach screenshot of Geniffy MCP usage in your coding assistant and save it at `docs/built-with-geniffy.png`, then replace this note with a 1–2 sentence caption describing how MCP was used during the buildathon.
+
+Placeholder asset path: `docs/built-with-geniffy.png` (not yet added).
+
+---
+
+## Fresh work and pre-existing work
+
+All application code was written during the online hack (12-19 Dec 2026) with Google AI Studio. Open-source libraries: `@google/genai`, `@tailwindcss/vite`, `@vitejs/plugin-react`, `dotenv`, `express`, `geniffy`, `lucide-react`, `react`, `react-dom`, `vite` (dev: `@types/express`, `@types/node`, `@types/react`, `@types/react-dom`, `autoprefixer`, `tailwindcss`, `tsx`, `typescript`). No pre-existing project code was reused. [CONFIRM]
 
 ---
 
@@ -167,6 +202,8 @@ Source diagram: [`docs/architecture.svg`](./docs/architecture.svg).
 - [x] Studio1 README with file links and architecture diagram
 - [ ] 3-minute demo video (`<video-link>` placeholder in Demo table)
 - [ ] Final Slides PDF (placeholder currently at [docs/slides.pdf](./docs/slides.pdf) — user uploading manually)
+- [ ] Built with Geniffy (MCP) screenshot at `docs/built-with-geniffy.png`
+- [ ] Confirm fresh-work statement (`[CONFIRM]` above)
 - [ ] Developer feedback form submitted: https://forms.gle/mLqomeCAViCzQPEN7
 
 ---

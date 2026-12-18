@@ -307,4 +307,36 @@ export const api = {
     request<{ accepted: boolean; job: DemoJobDto }>("/api/demo/reset", {
       method: "POST",
     }),
+  addStudentNote: (text: string) =>
+    request<{ source: { id: string; status: string; title: string } }>(
+      "/api/student/memories",
+      {
+        method: "POST",
+        body: JSON.stringify({ text }),
+      },
+    ),
+  waitForSource: (sourceId: string) =>
+    request<{ source: { id: string; status: string; error?: string | null } }>(
+      "/api/sources/wait",
+      {
+        method: "POST",
+        body: JSON.stringify({ sourceId }),
+      },
+    ),
+  runSelfTest: () =>
+    request<{
+      verdict: string;
+      runId: string;
+      results: Array<{
+        id: string;
+        name: string;
+        status: "PASS" | "FAIL" | "NOT RUN";
+        evidence: string;
+      }>;
+      timings: Record<string, number>;
+      usage: Record<string, unknown> | null;
+      spacesBefore: string[];
+      cleanedSpaces: string[];
+      spacesAfter: string[];
+    }>("/api/selftest"),
 };

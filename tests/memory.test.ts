@@ -273,7 +273,7 @@ test("10 consecutive Next question selections never repeat in any topic (en & bn
 
 test("answering the same questionId twice does not advance streak to mastery", () => {
   const baseAttempt = {
-    subject: "Madhyamik Maths",
+    subject: "Maths",
     topic: "Fractions",
     questionPrompt: "What is 1/2 + 1/3?",
     misconceptionId: "frac_add_denominators",
@@ -352,7 +352,7 @@ test("mastered misconceptions never drive the opener", () => {
       {
         evtId: "evt_m1",
         timestamp: "2026-12-16T10:00:00.000Z",
-        subject: "Madhyamik Maths",
+        subject: "Maths",
         topic: "Fractions",
         questionId: "q_frac_add_1",
         questionPrompt: "What is 1/2 + 1/3?",
@@ -367,7 +367,7 @@ test("mastered misconceptions never drive the opener", () => {
       {
         evtId: "evt_m2",
         timestamp: "2026-12-16T10:01:00.000Z",
-        subject: "Madhyamik Maths",
+        subject: "Maths",
         topic: "Fractions",
         questionId: "q_frac_add_2",
         questionPrompt: "Solve: 1/4 + 2/3",
@@ -405,7 +405,7 @@ test("Geniffy round-trip & restart rotation persistence: save, clear cache, rehy
 
   try {
     await record_student_attempt(testUser, {
-      subject: "Madhyamik Maths",
+      subject: "Maths",
       topic: "Fractions",
       questionId: "q_frac_add_1",
       questionPrompt: "What is 1/2 + 1/3?",

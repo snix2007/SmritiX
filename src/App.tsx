@@ -41,10 +41,18 @@ const DemoHelperView = lazy(() =>
     default: m.DemoHelperView,
   })),
 );
+const VerifyView = lazy(() =>
+  import("./app/components/VerifyView").then((m) => ({
+    default: m.VerifyView,
+  })),
+);
 
-type TabId = "home" | "practice" | "mastery" | "remember" | "teacher" | "demo";
+type TabId = "home" | "practice" | "mastery" | "remember" | "teacher" | "demo" | "verify";
 
 function getInitialTab(role?: "student" | "teacher"): TabId {
+  if (window.location.pathname === "/verify") {
+    return "verify";
+  }
   if (window.location.pathname === "/demo") {
     return "demo";
   }
@@ -93,7 +101,8 @@ export default function App() {
 
   function navigateTab(next: TabId) {
     setTab(next);
-    const nextPath = next === "demo" ? "/demo" : "/";
+    const nextPath =
+      next === "demo" ? "/demo" : next === "verify" ? "/verify" : "/";
     if (window.location.pathname !== nextPath) {
       window.history.pushState({}, "", nextPath);
     }
@@ -257,6 +266,9 @@ export default function App() {
               userRole={user.role}
               demoMode={demoMode}
             />
+          )}
+          {tab === "verify" && (
+            <VerifyView userRole={user.role} demoMode={demoMode} />
           )}
         </Suspense>
       </main>

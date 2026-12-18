@@ -82,6 +82,37 @@ export class MemoryGatewayError extends Error {
 // One shared Geniffy client per process. Never call memory methods directly on it.
 let sharedClient: Geniffy | null = null;
 
+export interface TraceEvent {
+  seq: number;
+  ts: string;
+  op: string;
+  detail?: string;
+}
+let traceSeq = 0;
+const recentTraces: TraceEvent[] = [];
+
+export function recordTraceEvent(op: string, detail?: string): TraceEvent {
+  const ev: TraceEvent = {
+    seq: ++traceSeq,
+    ts: new Date().toISOString(),
+    op,
+    detail,
+  };
+  recentTraces.push(ev);
+  if (recentTraces.length > 100) {
+    recentTraces.shift();
+  }
+  return ev;
+}
+
+export function getRecentTraceEvents(sinceSeq = 0): TraceEvent[] {
+  return recentTraces.filter((e) => e.seq > sinceSeq);
+}
+
+export function getCurrentTraceSeq(): number {
+  return traceSeq;
+}
+
 // In-memory cache rebuilt from Geniffy memories.list() and /attempts/, /served/, /variants/ files (5-min TTL).
 const studentCache = new Map<
   string,
@@ -277,7 +308,10 @@ export async function recall(userId: string, cue: string): Promise<{
 }> {
   try {
     const mem = space_for(userId);
+    const spaceName = user_space_name(userId);
+    recordTraceEvent("geniffy.briefing.start", `space=${spaceName}`);
     const raw = await mem.briefing({ cue });
+    recordTraceEvent("geniffy.briefing.end", `space=${spaceName} hasCue=${Boolean(cue?.trim())}`);
     const trimmed = raw ? raw.trim() : "";
     if (!trimmed) {
       return { briefing: EMPTY_MEMORY_FALLBACK, hasMemory: false };
@@ -298,7 +332,9 @@ export async function context_for(
 }> {
   try {
     const mem = space_for(userId);
+    recordTraceEvent("geniffy.contextFull.start", `space=${user_space_name(userId)}`);
     const result = await mem.contextFull(question, { limit: 15 });
+    recordTraceEvent("geniffy.contextFull.end", `space=${user_space_name(userId)} empty=${result.empty}`);
     return {
       context: result.context,
       memories: result.memories,
@@ -458,10 +494,13 @@ export async function search_batch(
 }> {
   try {
     const mem = batch_space(batchCode);
+    const spaceName = batch_space_name(batchCode);
+    recordTraceEvent("geniffy.batchSearch.start", `space=${spaceName}`);
     const [memories, rawBriefing] = await Promise.all([
       mem.search(query, { limit }),
       mem.briefing({ cue: query }),
     ]);
+    recordTraceEvent("geniffy.batchSearch.end", `space=${spaceName} hits=${memories.length}`);
     return {
       memories,
       briefing: rawBriefing?.trim() || "",
@@ -650,7 +689,7 @@ function findMemoryIdByLabelOrSource(
 ): number | null {
   const targetNorm = normalizeMisconceptionId(misconceptionId);
   const eligible = memories.filter((m) => {
-    if (m.status === "wrong") return false;
+    if (m.status === "wrong" || m.status === "struck") return false;
     const labels = m.source?.labels;
     if (!labels || labels.kind !== "misconception_attempt") return false;
     if (labels.status === "mastered") return false;
@@ -826,7 +865,7 @@ export async function hydrate_student_state(userId: string): Promise<{
 
     // Rebuild any standalone diagnosed memories or [qid:...] notes from paginated memories.list()
     for (const m of memoryResult.memories) {
-      if (m.status === "wrong") continue;
+      if (m.status === "wrong" || m.status === "struck") continue;
       const labels = m.source?.labels;
       const memTopic = typeof labels?.topic === "string" ? labels.topic : undefined;
       const memTime = m.said_at || m.learned_at || "";
@@ -1297,4 +1336,69 @@ export function clearServerStreakCache(userId?: string): void {
   } else {
     studentCache.clear();
   }
+}
+
+export async function get_account_usage() {
+  try {
+    return await getSharedClient().usage();
+  } catch (err) {
+    throw wrapError("get_account_usage", err);
+  }
+}
+
+export async function list_all_spaces() {
+  try {
+    return await getSharedClient().spaces();
+  } catch (err) {
+    throw wrapError("list_all_spaces", err);
+  }
+}
+
+/**
+ * Deletes ONLY throwaway test spaces whose names match selftest_ or verify_.
+ * Refuses to touch real user_student_*, user_teacher_*, or production batch spaces.
+ */
+export async function safe_forget_selftest_space(rawSpaceName: string): Promise<boolean> {
+  if (
+    !/(^|_)(selftest|verify)_/.test(rawSpaceName) ||
+    rawSpaceName.startsWith("user_student_") ||
+    rawSpaceName.startsWith("user_teacher_") ||
+    rawSpaceName === "batch_madhyamik_2027_a"
+  ) {
+    throw new MemoryGatewayError(
+      `Refused to delete protected space: ${rawSpaceName}`,
+      { status: 400, code: "PROTECTED_SPACE" },
+    );
+  }
+  try {
+    await getSharedClient().forgetSpace(rawSpaceName);
+    return true;
+  } catch (err) {
+    if (err instanceof NotFoundError) {
+      return false;
+    }
+    throw wrapError("safe_forget_selftest_space", err);
+  }
+}
+
+export async function get_raw_batch_event_lines(batchCode: string): Promise<string[]> {
+  try {
+    const mem = batch_space(batchCode);
+    const entries = await listAllFiles(mem, "/events/");
+    const files = await Promise.all(entries.map((e) => mem.files.get(e.path)));
+    return files.flatMap((f) =>
+      f.text
+        .split("\n")
+        .map((l) => l.trim())
+        .filter(Boolean),
+    );
+  } catch (err) {
+    throw wrapError("get_raw_batch_event_lines", err);
+  }
+}
+
+export function get_key_fingerprint_last4(): string | null {
+  const key = process.env.GENIFFY_API_KEY?.trim();
+  if (!key) return null;
+  return key.slice(-4);
 }

@@ -32,8 +32,8 @@ export interface SeedQuestion {
 export const TOPICS_CATALOG = [
   {
     id: "Fractions",
-    subject: "Madhyamik Maths",
-    subjectBn: "মাধ্যমিক গণিত",
+    subject: "Maths",
+    subjectBn: "গণিত",
     topicEn: "Fractions",
     topicBn: "ভগ্নাংশ",
     examTag: "Madhyamik · Foundation",
@@ -41,8 +41,8 @@ export const TOPICS_CATALOG = [
   },
   {
     id: "Algebra",
-    subject: "Madhyamik Maths",
-    subjectBn: "মাধ্যমিক গণিত",
+    subject: "Maths",
+    subjectBn: "গণিত",
     topicEn: "Algebra",
     topicBn: "বীজগণিত",
     examTag: "Madhyamik · HS",
@@ -114,8 +114,8 @@ const FRACTIONS_QUESTIONS: SeedQuestion[] = [
   // Misconception 1: frac_add_denominators (3 distinct variants)
   makeQuestion({
     id: "q_frac_add_1",
-    subject: "Madhyamik Maths",
-    subjectBn: "মাধ্যমিক গণিত",
+    subject: "Maths",
+    subjectBn: "গণিত",
     topic: "Fractions",
     topicBn: "ভগ্নাংশ",
     examTag: "Madhyamik",
@@ -146,8 +146,8 @@ const FRACTIONS_QUESTIONS: SeedQuestion[] = [
   }),
   makeQuestion({
     id: "q_frac_add_2",
-    subject: "Madhyamik Maths",
-    subjectBn: "মাধ্যমিক গণিত",
+    subject: "Maths",
+    subjectBn: "গণিত",
     topic: "Fractions",
     topicBn: "ভগ্নাংশ",
     examTag: "Madhyamik",
@@ -178,8 +178,8 @@ const FRACTIONS_QUESTIONS: SeedQuestion[] = [
   }),
   makeQuestion({
     id: "q_frac_add_3",
-    subject: "Madhyamik Maths",
-    subjectBn: "মাধ্যমিক গণিত",
+    subject: "Maths",
+    subjectBn: "গণিত",
     topic: "Fractions",
     topicBn: "ভগ্নাংশ",
     examTag: "Madhyamik",
@@ -212,8 +212,8 @@ const FRACTIONS_QUESTIONS: SeedQuestion[] = [
   // Misconception 2: frac_larger_denominator (3 distinct variants)
   makeQuestion({
     id: "q_frac_compare_1",
-    subject: "Madhyamik Maths",
-    subjectBn: "মাধ্যমিক গণিত",
+    subject: "Maths",
+    subjectBn: "গণিত",
     topic: "Fractions",
     topicBn: "ভগ্নাংশ",
     examTag: "Madhyamik",
@@ -244,8 +244,8 @@ const FRACTIONS_QUESTIONS: SeedQuestion[] = [
   }),
   makeQuestion({
     id: "q_frac_compare_2",
-    subject: "Madhyamik Maths",
-    subjectBn: "মাধ্যমিক গণিত",
+    subject: "Maths",
+    subjectBn: "গণিত",
     topic: "Fractions",
     topicBn: "ভগ্নাংশ",
     examTag: "Madhyamik",
@@ -276,8 +276,8 @@ const FRACTIONS_QUESTIONS: SeedQuestion[] = [
   }),
   makeQuestion({
     id: "q_frac_compare_3",
-    subject: "Madhyamik Maths",
-    subjectBn: "মাধ্যমিক গণিত",
+    subject: "Maths",
+    subjectBn: "গণিত",
     topic: "Fractions",
     topicBn: "ভগ্নাংশ",
     examTag: "Madhyamik",
@@ -310,8 +310,8 @@ const FRACTIONS_QUESTIONS: SeedQuestion[] = [
   // Misconception 3: frac_subtract_order (3 distinct variants)
   makeQuestion({
     id: "q_frac_sub_1",
-    subject: "Madhyamik Maths",
-    subjectBn: "মাধ্যমিক গণিত",
+    subject: "Maths",
+    subjectBn: "গণিত",
     topic: "Fractions",
     topicBn: "ভগ্নাংশ",
     examTag: "Madhyamik",
@@ -342,8 +342,8 @@ const FRACTIONS_QUESTIONS: SeedQuestion[] = [
   }),
   makeQuestion({
     id: "q_frac_sub_2",
-    subject: "Madhyamik Maths",
-    subjectBn: "মাধ্যমিক গণিত",
+    subject: "Maths",
+    subjectBn: "গণিত",
     topic: "Fractions",
     topicBn: "ভগ্নাংশ",
     examTag: "Madhyamik",
@@ -374,8 +374,8 @@ const FRACTIONS_QUESTIONS: SeedQuestion[] = [
   }),
   makeQuestion({
     id: "q_frac_sub_3",
-    subject: "Madhyamik Maths",
-    subjectBn: "মাধ্যমিক গণিত",
+    subject: "Maths",
+    subjectBn: "গণিত",
     topic: "Fractions",
     topicBn: "ভগ্নাংশ",
     examTag: "Madhyamik",
@@ -408,8 +408,8 @@ const FRACTIONS_QUESTIONS: SeedQuestion[] = [
   // Syllabus-fresh general Fractions questions (2 extra -> 11 total)
   makeQuestion({
     id: "q_frac_fresh_1",
-    subject: "Madhyamik Maths",
-    subjectBn: "মাধ্যমিক গণিত",
+    subject: "Maths",
+    subjectBn: "গণিত",
     topic: "Fractions",
     topicBn: "ভগ্নাংশ",
     examTag: "Madhyamik",
@@ -441,8 +441,8 @@ const FRACTIONS_QUESTIONS: SeedQuestion[] = [
   }),
   makeQuestion({
     id: "q_frac_fresh_2",
-    subject: "Madhyamik Maths",
-    subjectBn: "মাধ্যমিক গণিত",
+    subject: "Maths",
+    subjectBn: "গণিত",
     topic: "Fractions",
     topicBn: "ভগ্নাংশ",
     examTag: "Madhyamik",
@@ -478,8 +478,8 @@ const ALGEBRA_QUESTIONS: SeedQuestion[] = [
   // Misconception 1: alg_drop_2ab (3 distinct variants)
   makeQuestion({
     id: "q_alg_identity_1",
-    subject: "Madhyamik Maths",
-    subjectBn: "মাধ্যমিক গণিত",
+    subject: "Maths",
+    subjectBn: "গণিত",
     topic: "Algebra",
     topicBn: "বীজগণিত",
     examTag: "Madhyamik · HS",
@@ -510,8 +510,8 @@ const ALGEBRA_QUESTIONS: SeedQuestion[] = [
   }),
   makeQuestion({
     id: "q_alg_identity_2",
-    subject: "Madhyamik Maths",
-    subjectBn: "মাধ্যমিক গণিত",
+    subject: "Maths",
+    subjectBn: "গণিত",
     topic: "Algebra",
     topicBn: "বীজগণিত",
     examTag: "Madhyamik · HS",
@@ -542,8 +542,8 @@ const ALGEBRA_QUESTIONS: SeedQuestion[] = [
   }),
   makeQuestion({
     id: "q_alg_identity_3",
-    subject: "Madhyamik Maths",
-    subjectBn: "মাধ্যমিক গণিত",
+    subject: "Maths",
+    subjectBn: "গণিত",
     topic: "Algebra",
     topicBn: "বীজগণিত",
     examTag: "Madhyamik · HS",
@@ -576,8 +576,8 @@ const ALGEBRA_QUESTIONS: SeedQuestion[] = [
   // Misconception 2: alg_transpose_sign (3 distinct variants)
   makeQuestion({
     id: "q_alg_sign_1",
-    subject: "Madhyamik Maths",
-    subjectBn: "মাধ্যমিক গণিত",
+    subject: "Maths",
+    subjectBn: "গণিত",
     topic: "Algebra",
     topicBn: "বীজগণিত",
     examTag: "Madhyamik",
@@ -608,8 +608,8 @@ const ALGEBRA_QUESTIONS: SeedQuestion[] = [
   }),
   makeQuestion({
     id: "q_alg_sign_2",
-    subject: "Madhyamik Maths",
-    subjectBn: "মাধ্যমিক গণিত",
+    subject: "Maths",
+    subjectBn: "গণিত",
     topic: "Algebra",
     topicBn: "বীজগণিত",
     examTag: "Madhyamik",
@@ -640,8 +640,8 @@ const ALGEBRA_QUESTIONS: SeedQuestion[] = [
   }),
   makeQuestion({
     id: "q_alg_sign_3",
-    subject: "Madhyamik Maths",
-    subjectBn: "মাধ্যমিক গণিত",
+    subject: "Maths",
+    subjectBn: "গণিত",
     topic: "Algebra",
     topicBn: "বীজগণিত",
     examTag: "Madhyamik",
@@ -674,8 +674,8 @@ const ALGEBRA_QUESTIONS: SeedQuestion[] = [
   // Misconception 3: alg_negative_distribute (3 distinct variants)
   makeQuestion({
     id: "q_alg_dist_1",
-    subject: "Madhyamik Maths",
-    subjectBn: "মাধ্যমিক গণিত",
+    subject: "Maths",
+    subjectBn: "গণিত",
     topic: "Algebra",
     topicBn: "বীজগণিত",
     examTag: "Madhyamik · HS",
@@ -706,8 +706,8 @@ const ALGEBRA_QUESTIONS: SeedQuestion[] = [
   }),
   makeQuestion({
     id: "q_alg_dist_2",
-    subject: "Madhyamik Maths",
-    subjectBn: "মাধ্যমিক গণিত",
+    subject: "Maths",
+    subjectBn: "গণিত",
     topic: "Algebra",
     topicBn: "বীজগণিত",
     examTag: "Madhyamik · HS",
@@ -738,8 +738,8 @@ const ALGEBRA_QUESTIONS: SeedQuestion[] = [
   }),
   makeQuestion({
     id: "q_alg_dist_3",
-    subject: "Madhyamik Maths",
-    subjectBn: "মাধ্যমিক গণিত",
+    subject: "Maths",
+    subjectBn: "গণিত",
     topic: "Algebra",
     topicBn: "বীজগণিত",
     examTag: "Madhyamik · HS",
@@ -772,8 +772,8 @@ const ALGEBRA_QUESTIONS: SeedQuestion[] = [
   // Syllabus-fresh Algebra questions (2 extra -> 11 total)
   makeQuestion({
     id: "q_alg_fresh_1",
-    subject: "Madhyamik Maths",
-    subjectBn: "মাধ্যমিক গণিত",
+    subject: "Maths",
+    subjectBn: "গণিত",
     topic: "Algebra",
     topicBn: "বীজগণিত",
     examTag: "Madhyamik · HS",
@@ -805,8 +805,8 @@ const ALGEBRA_QUESTIONS: SeedQuestion[] = [
   }),
   makeQuestion({
     id: "q_alg_fresh_2",
-    subject: "Madhyamik Maths",
-    subjectBn: "মাধ্যমিক গণিত",
+    subject: "Maths",
+    subjectBn: "গণিত",
     topic: "Algebra",
     topicBn: "বীজগণিত",
     examTag: "HS · WBJEE",
@@ -1593,7 +1593,7 @@ export const SEED_QUESTIONS: SeedQuestion[] = [
 
 export const SYLLABUS_SEED_TEXT = [
   "Madhyamik 2027 · Batch A — Core Syllabus & Common Pitfalls",
-  "1. Fractions (Madhyamik Maths): Always find LCM for unlike denominators before adding or subtracting. Never add or subtract denominators directly (e.g., 1/2 + 1/3 = 5/6, not 2/5). With equal numerators, larger denominators produce smaller fractions.",
+  "1. Fractions (Maths): Always find LCM for unlike denominators before adding or subtracting. Never add or subtract denominators directly (e.g., 1/2 + 1/3 = 5/6, not 2/5). With equal numerators, larger denominators produce smaller fractions.",
   "2. Algebra (Madhyamik & HS): Use (a + b)^2 = a^2 + 2ab + b^2; keep the 2ab middle term. Invert signs when transposing terms across equals, and distribute minus signs across every term in parentheses.",
   "3. Motion (WBJEE / JEE / NEET): Average speed equals total distance divided by total time (2*v1*v2/(v1+v2) for equal distances). Zero instantaneous velocity at peak height does not mean zero acceleration (a = g downward). Distinguish path distance from vector displacement.",
   "4. Acids & Reactions (Madhyamik & NEET): pH scale runs 0-14; lower pH means higher [H+] and stronger acidity. Diluting an acid moves pH closer to 7 without crossing 7. Acid + base yields salt + water (neutralization), whereas acid + active metal releases H2.",

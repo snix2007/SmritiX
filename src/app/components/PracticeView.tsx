@@ -69,6 +69,7 @@ export function PracticeView({
   const [showBriefing, setShowBriefing] = useState(false);
 
   const requestSeqRef = useRef(0);
+  const submittingRef = useRef(false);
 
   async function loadQuestion(
     targetTopic: string,
@@ -135,7 +136,7 @@ export function PracticeView({
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
-    if (!session || !session.question || submitting || result) return;
+    if (!session || !session.question || submittingRef.current || submitting || result) return;
 
     if (!selectedOption) {
       setFormError(t.practice.optionError);
@@ -146,6 +147,7 @@ export function PracticeView({
       return;
     }
 
+    submittingRef.current = true;
     setFormError(null);
     setSubmitting(true);
     const activeQuestionId = session.question.id;
@@ -165,6 +167,7 @@ export function PracticeView({
     } catch (err) {
       setFormError(err instanceof Error ? err.message : t.common.genericError);
     } finally {
+      submittingRef.current = false;
       setSubmitting(false);
     }
   }

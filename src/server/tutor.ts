@@ -17,6 +17,7 @@ import {
   get_served_question_ids,
   hydrate_student_state,
   recall,
+  recordTraceEvent,
   record_served_question_id,
   save_generated_variant,
   search_batch,
@@ -159,7 +160,7 @@ export async function runGeminiStartupSelfTest(): Promise<boolean> {
   }
 }
 
-function buildMemorySystemInstruction(
+export function buildMemorySystemInstruction(
   briefingText: string,
   syllabusText: string,
   taskRole: string,
@@ -458,6 +459,7 @@ async function generateFreshVariantForMisconception(params: {
     TOPICS_CATALOG.find((t) => t.topicEn === params.topic) || TOPICS_CATALOG[0];
 
   try {
+    recordTraceEvent("gemini.variant.start", `topic=${params.topic}`);
     const interaction = await ai.interactions.create(
       {
         model: getGeminiModelId(),
@@ -808,6 +810,7 @@ export async function diagnoseAttempt(params: {
         .map((m) => `${m.id}: ${m.labelEn}`)
         .join(" | ");
 
+      recordTraceEvent("gemini.diagnose.start", `topic=${params.question.topic}`);
       const interaction = await ai.interactions.create(
         {
           model: getGeminiModelId(),
@@ -970,6 +973,7 @@ export async function generateClassPlan(params: {
 
   try {
     const languageName = params.lang === "bn" ? "Bengali (বাংলা)" : "English";
+    recordTraceEvent("gemini.classPlan.start", `batch=${params.batchCode}`);
     const interaction = await ai.interactions.create(
       {
         model: getGeminiModelId(),

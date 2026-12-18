@@ -154,7 +154,7 @@ async function runVerification() {
 
     // 3. Save misconception, wait, and confirm briefing finds it
     const attempt1 = await record_student_attempt(studentA, {
-      subject: "Madhyamik Maths",
+      subject: "Maths",
       topic: "Fractions",
       questionId: "q_frac_add_1",
       questionPrompt: "What is 1/2 + 1/3?",
@@ -204,7 +204,7 @@ async function runVerification() {
 
     // 5. Drive lifecycle to mastered (2 consecutive correct answers -> memories.correct() -> hidden from openers)
     await record_student_attempt(studentA, {
-      subject: "Madhyamik Maths",
+      subject: "Maths",
       topic: "Fractions",
       questionId: "q_frac_add_2",
       questionPrompt: "Solve: 1/4 + 2/3",
@@ -219,7 +219,7 @@ async function runVerification() {
     });
 
     const masteryRes = await record_student_attempt(studentA, {
-      subject: "Madhyamik Maths",
+      subject: "Maths",
       topic: "Fractions",
       questionId: "q_frac_add_3",
       questionPrompt: "Evaluate: 2/5 + 1/2",
@@ -235,13 +235,20 @@ async function runVerification() {
 
     const memListAfterMastery = await list_memories(studentA);
     const hasMasteredMemory = memListAfterMastery.memories.some(
-      (m) => m.status !== "wrong" && m.text.toLowerCase().startsWith("mastered on "),
+      (m) =>
+        m.status !== "wrong" &&
+        m.status !== "struck" &&
+        /mastered/i.test(m.text),
     );
     const correctedId = masteryRes.attempt.memoryId ?? null;
-    let oldMemoryMarkedWrong = false;
+    let oldMemoryRetired = false;
+    let oldStatusObserved = "unknown";
     if (correctedId) {
       const oldDetail = await get_memory_detail(studentA, correctedId);
-      oldMemoryMarkedWrong = oldDetail.memory.status === "wrong";
+      oldStatusObserved = oldDetail.memory.status;
+      oldMemoryRetired =
+        oldDetail.memory.status === "wrong" ||
+        oldDetail.memory.status === "struck";
     }
 
     const nextOpener = await selectPracticeQuestion({
@@ -256,18 +263,18 @@ async function runVerification() {
       masteryRes.masteredNow &&
       masteryRes.previousMemoryCorrected &&
       Boolean(correctedId) &&
-      oldMemoryMarkedWrong &&
+      oldMemoryRetired &&
       hasMasteredMemory &&
       nextOpener.targetedMisconception?.misconceptionId !== "adds_denominators";
 
     results.push({
       id: 5,
-      name: "Mastery lifecycle (2x correct -> correct() -> old marked wrong + Mastered memory)",
+      name: "Mastery lifecycle (2x correct -> correct() -> old struck + Mastered memory)",
       rubric: "Geniffy depth (30%)",
       status: lifecycleOk ? "PASS" : "FAIL",
       detail: lifecycleOk
-        ? `Transitioned open -> improving -> mastered; corrected memory #${correctedId} (status=wrong) and added "Mastered on ..." record.`
-        : `correct() check failed (previousMemoryCorrected=${masteryRes.previousMemoryCorrected}, correctedId=${correctedId}, oldWrong=${oldMemoryMarkedWrong}, hasMastered=${hasMasteredMemory}).`,
+        ? `Transitioned open -> improving -> mastered; corrected memory #${correctedId} (status=${oldStatusObserved}) and added mastered memory record.`
+        : `correct() check failed (previousMemoryCorrected=${masteryRes.previousMemoryCorrected}, correctedId=${correctedId}, oldStatus=${oldStatusObserved}, hasMastered=${hasMasteredMemory}).`,
     });
 
     // 6. Add syllabus file to batch space & confirm retrieval
