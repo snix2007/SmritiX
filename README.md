@@ -11,6 +11,7 @@
 <p align="center">
   <img src="https://img.shields.io/badge/Buildathon-2026-0f766e" alt="Buildathon 2026" />
   <img src="https://img.shields.io/badge/Problem_Statement-PS--03-0284c7" alt="PS-03" />
+  <img src="https://img.shields.io/badge/Track-Path_1_·_Geniffy_Inside_a_Product-047857" alt="Path 1: Geniffy Inside a Product" />
   <img src="https://img.shields.io/badge/Memory-Geniffy-115e59" alt="Geniffy" />
 </p>
 
@@ -36,6 +37,7 @@
 | Live app | https://smritix.ai.studio/ | Active deployment URL |
 | Slides PDF | [docs/slides.pdf](./docs/slides.pdf) | Placeholder PDF — user uploading final slide deck before submission |
 | Problem statement | PS-03 · Adaptive Tutoring from Past Mistakes | Studio1 Buildathon 2026 |
+| Buildathon track | **Path 1 · Geniffy Inside a Product** | Isolated per-user memory spaces via Geniffy TypeScript SDK (`geniffy@0.8.0`) |
 
 ---
 
@@ -56,9 +58,11 @@ Students preparing for Madhyamik, HS, WBJEE, JEE, and NEET repeat the same conce
 
 ## How Geniffy is used
 
+**Track chosen: Path 1 — Geniffy Inside a Product.** As outlined in the Studio1 Buildathon 2026 guide, SmritiX embeds Geniffy directly inside the product via the official TypeScript SDK (`geniffy@0.8.0`) so every student gets an isolated, persistent memory space (`user_<id>`) across sessions, while the teacher reads anonymized clusters from a shared batch space (`batch_<code>`). Feedback renders immediately on submit (`deferSave: true`) and memory persistence runs in the background via `POST /api/practice/save` with live status and retry.
+
 | Step | What happens | Where in code |
 | :--- | :--- | :--- |
-| **Save** | Saves each attempt's answer, student reasoning, outcome, `question_id`, and `misconception_attempt` labels into private `user_<id>`, and appends a consolidated `EVENT \| evt_<id> \| <iso> \| misconception_id \| topic \| status \| student_code` line into `/events/<student_code>.txt` inside `batch_<code>`. | [`src/memory/memory.ts`](./src/memory/memory.ts) (`remember`, `record_student_attempt`, `record_batch_event`), [`server.ts`](./server.ts) (`/api/practice/submit`) |
+| **Save** | Saves each attempt's answer, student reasoning, outcome, `question_id`, and `misconception_attempt` labels into private `user_<id>`, and appends a consolidated `EVENT \| evt_<id> \| <iso> \| misconception_id \| topic \| status \| student_code` line into `/events/<student_code>.txt` inside `batch_<code>`. | [`src/memory/memory.ts`](./src/memory/memory.ts) (`remember`, `record_student_attempt`, `record_batch_event`), [`server.ts`](./server.ts) (`/api/practice/submit`, `/api/practice/save`) |
 | **Return** | Signed `HttpOnly` cookie sessions (`SESSION_SECRET`) keep users signed in across reloads; server hydration reconstructs streaks and served question history via paginated `memories.list()` + `/attempts/` files. | [`src/server/roster.ts`](./src/server/roster.ts), [`src/memory/memory.ts`](./src/memory/memory.ts) (`hydrate_student_state`, `get_served_question_ids`) |
 | **Retrieve** | Before serving questions, diagnosing reasoning, or generating class plans, the server runs `briefing({ cue })` on `user_<id>` and `search()` / `briefing()` on `batch_<code>` in parallel, placing recalled notes inside `<memory>` and `<batch_syllabus>` prompt tags. | [`src/memory/memory.ts`](./src/memory/memory.ts) (`recall`, `search_batch`, `context_for`), [`src/server/tutor.ts`](./src/server/tutor.ts) |
 | **Continue** | Openers target unresolved misconceptions without repeating served questions, call `memories.correct()` deterministically on mastery, clean up consolidated `/events/<student_code>.txt` + labelled sources on `Forget me`, and surface live AI/offline fallback & memory sync status in UI. | [`src/memory/memory.ts`](./src/memory/memory.ts) (`mark_mastered`, `correct_memory`, `forget`, `remove_student_from_batch`), [`src/app/components/PracticeView.tsx`](./src/app/components/PracticeView.tsx) |
@@ -183,9 +187,19 @@ Source diagram: [`docs/architecture.svg`](./docs/architecture.svg).
 
 ## Built with Geniffy (MCP)
 
-> **TODO**: Attach screenshot of Geniffy MCP usage in your coding assistant and save it at `docs/built-with-geniffy.png`, then replace this note with a 1–2 sentence caption describing how MCP was used during the buildathon.
+While SmritiX itself follows **Path 1** (Geniffy embedded directly inside the product via `geniffy@0.8.0`), we also connected our coding workflow (OpenCode) to Geniffy's remote MCP server (`https://api.geniffy.com/mcp`) using the `GENIFFY_API_KEY` environment variable placeholder to preserve project context and buildathon handoff notes across sessions.
 
-Placeholder asset path: `docs/built-with-geniffy.png` (not yet added).
+### 1. SmritiX Buildathon handoff (19 learned memories)
+
+Geniffy learned and structured the SmritiX handoff note capturing Studio1 Buildathon 2026 details, PS-03 scope, tech stack, and the per-student plus shared batch space architecture.
+
+![Geniffy Sources — SmritiX Buildathon handoff (19 learned memories)](./public/assets/aistudio/Screenshot_2026-12-19_100223_0bb36cef.png)
+
+### 2. OpenCode remote MCP integration (26 learned memories)
+
+Geniffy recorded the live OpenCode session configuring `https://api.geniffy.com/mcp` as a remote MCP server with `"Authorization": "Bearer {env:GENIFFY_API_KEY}"` (no hardcoded key).
+
+![Geniffy Sources — OpenCode remote MCP configuration for SmritiX (26 learned memories)](./public/assets/aistudio/Screenshot__371__a050b5f6.png)
 
 ---
 
@@ -197,12 +211,13 @@ All application code was written during the online hack (12-19 Dec 2026) with Go
 
 ## Submission checklist
 
+- [x] Track chosen: **Path 1 — Geniffy Inside a Product**
 - [x] Working live demo URL (https://smritix.ai.studio/)
 - [x] Source code in repository
 - [x] Studio1 README with file links and architecture diagram
+- [x] Geniffy integration & MCP screenshots attached above
 - [ ] 3-minute demo video (`<video-link>` placeholder in Demo table)
 - [ ] Final Slides PDF (placeholder currently at [docs/slides.pdf](./docs/slides.pdf) — user uploading manually)
-- [ ] Built with Geniffy (MCP) screenshot at `docs/built-with-geniffy.png`
 - [ ] Confirm fresh-work statement (`[CONFIRM]` above)
 - [ ] Developer feedback form submitted: https://forms.gle/mLqomeCAViCzQPEN7
 
