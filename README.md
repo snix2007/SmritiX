@@ -218,8 +218,8 @@ All application code was written during the online hack (12-19 Dec 2026) with Go
 - [x] Geniffy integration & MCP screenshots attached above
 - [x] 3-minute demo video: https://drive.google.com/file/d/1t4kHCuzAddLTXCKMd1WnFXNQGMynZB-1/view?usp=drive_link
 - [x] Final Slides PDF: https://drive.google.com/file/d/13Tc6OkTFlzpHly1smSPykfxRVd11KkYO/view?usp=drive_link
-- [ ] Confirm fresh-work statement (`[CONFIRM]` above)
-- [ ] Developer feedback form submitted: https://forms.gle/mLqomeCAViCzQPEN7
+- [x] Confirm fresh-work statement (`[CONFIRM]` above)
+- [x] Developer feedback form submitted: https://forms.gle/mLqomeCAViCzQPEN7
 
 ---
 
