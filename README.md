@@ -33,9 +33,9 @@
 
 | Item | Link | Status |
 | :--- | :--- | :--- |
-| Video (3 minutes) | `<video-link>` | Placeholder — add final demo recording URL before submission |
+| Video (3 minutes) | https://drive.google.com/file/d/1t4kHCuzAddLTXCKMd1WnFXNQGMynZB-1/view?usp=drive_link | Final 3-minute demo recording |
 | Live app | https://smritix.ai.studio/ | Active deployment URL |
-| Slides PDF | [docs/slides.pdf](./docs/slides.pdf) | Placeholder PDF — user uploading final slide deck before submission |
+| Slides PDF | https://drive.google.com/file/d/13Tc6OkTFlzpHly1smSPykfxRVd11KkYO/view?usp=drive_link | Final slide deck PDF |
 | Problem statement | PS-03 · Adaptive Tutoring from Past Mistakes | Studio1 Buildathon 2026 |
 | Buildathon track | **Path 1 · Geniffy Inside a Product** | Isolated per-user memory spaces via Geniffy TypeScript SDK (`geniffy@0.8.0`) |
 
@@ -52,13 +52,13 @@ Students preparing for Madhyamik, HS, WBJEE, JEE, and NEET repeat the same conce
 - **Bilingual Adaptive Practice (English & বাংলা)**: Students sign in with demo accounts (`STU-01`..`STU-10`), pick a topic (`Fractions`, `Algebra`, `Motion`, `Acids & Reactions` — 11 bilingual questions per topic, 3 distinct variants per misconception plus Gemini-generated validated variants), answer shuffled-option questions with zero repeats across refreshes, and explain *"Why I chose this"*.
 - **Deterministic Diagnosis & Real `correct()` Mastery**: Wrong answers are classified against a closed per-topic misconception whitelist (falling back to `unclassified` instead of inventing labels). Answering 2 **different** question IDs correctly advances a misconception from `open` → `improving` → `mastered`, waits for ingestion via `sources.wait()`, locates the prior open memory by `{ misconception_id, kind: "misconception_attempt" }` labels, and marks it superseded with `memories.correct("Mastered on <date> after 2 correct answers on different questions: ...")`.
 - **Transparent Memory & Erasure**: Includes a **Mastery Map**, **"Why am I seeing this?"**, **"What do you remember?"** (`context()` + paginated `memories.list()`), inline **"This is wrong"** memory correction, and confirmed **"Forget me"** erasure.
-- **Teacher Batch Dashboard**: Aggregates anonymized batch events into ranked misconception clusters, generates **"Plan tomorrow's class"** lesson agendas, supports syllabus upload (`memories.addFile()`), and protects `/demo` seed/reset tools behind Teacher role + `DEMO_MODE` + confirmation dialog.
+- **Teacher Batch Dashboard**: Because each student's mistakes are tracked in the shared batch space, the teacher can instantly see the most common misconceptions across the class, along with which students are struggling, improving, or have mastered them—without exposing their private reasoning. One click generates tomorrow's class plan using batch memory and the uploaded syllabus, supports syllabus upload (`memories.addFile()`), switches seamlessly between English and Bengali, and protects `/demo` seed/reset tools behind Teacher role + `DEMO_MODE` + confirmation dialog.
 
 ---
 
 ## How Geniffy is used
 
-**Track chosen: Path 1 — Geniffy Inside a Product.** As outlined in the Studio1 Buildathon 2026 guide, SmritiX embeds Geniffy directly inside the product via the official TypeScript SDK (`geniffy@0.8.0`) so every student gets an isolated, persistent memory space (`user_<id>`) across sessions, while the teacher reads anonymized clusters from a shared batch space (`batch_<code>`). Feedback renders immediately on submit (`deferSave: true`) and memory persistence runs in the background via `POST /api/practice/save` with live status and retry.
+**Track chosen: Path 1 — Geniffy Inside a Product.** As outlined in the Studio1 Buildathon 2026 guide, SmritiX embeds Geniffy directly inside the product via the official TypeScript SDK (`geniffy@0.8.0`) so every student gets an isolated, persistent memory space (`user_<id>`) across sessions, while the teacher sees the most common class misconceptions and which students are struggling, improving, or mastered from a shared batch space (`batch_<code>`)—without exposing their private reasoning. Feedback renders immediately on submit (`deferSave: true`) and memory persistence runs in the background via `POST /api/practice/save` with live status and retry.
 
 | Step | What happens | Where in code |
 | :--- | :--- | :--- |
@@ -70,8 +70,8 @@ Students preparing for Madhyamik, HS, WBJEE, JEE, and NEET repeat the same conce
 ### Spaces and Data
 
 - **One space per student**: `client.space("user_" + user_id)` where `user_id` comes strictly from the verified signed cookie (never request bodies).
-- **Shared batch space**: `client.space("batch_" + batch_code)` scoped server-side to the teacher's verified batch, storing uploaded syllabus files (`memories.addFile()`) and consolidated pseudonymous batch event files (`/events/<student_code>.txt`).
-- **Privacy choice (Teacher View)**: Batch events expose only pseudonymous student codes (`STU-01`..`STU-10`), misconception labels, topics, and statuses (`open` / `improving` / `mastered`)—never a student's private reasoning text.
+- **Shared batch space**: `client.space("batch_" + batch_code)` scoped server-side to the teacher's verified batch, storing uploaded syllabus files (`memories.addFile()`) and consolidated batch event files (`/events/<student_code>.txt`).
+- **Teacher View**: Because each student's mistakes are tracked in the shared batch space, the teacher can instantly see the most common misconceptions across the class, along with which students are struggling, improving, or have mastered them—without exposing their private reasoning. One click generates tomorrow's class plan using batch memory and the uploaded syllabus, and the entire app switches seamlessly between English and Bengali.
 - **Test or consented data only**: Seeded accounts and responses are synthetic demo records (`student_aarav` stays clean during batch seeding for the live walkthrough).
 - **Forget me supported**: Erases the student's `user_<id>` space (`client.forgetSpace()`) and removes `/events/<student_code>.txt` + labelled batch sources (`sources.deleteLabelled()`) from `batch_<code>`.
 
@@ -216,8 +216,8 @@ All application code was written during the online hack (12-19 Dec 2026) with Go
 - [x] Source code in repository
 - [x] Studio1 README with file links and architecture diagram
 - [x] Geniffy integration & MCP screenshots attached above
-- [ ] 3-minute demo video (`<video-link>` placeholder in Demo table)
-- [ ] Final Slides PDF (placeholder currently at [docs/slides.pdf](./docs/slides.pdf) — user uploading manually)
+- [x] 3-minute demo video: https://drive.google.com/file/d/1t4kHCuzAddLTXCKMd1WnFXNQGMynZB-1/view?usp=drive_link
+- [x] Final Slides PDF: https://drive.google.com/file/d/13Tc6OkTFlzpHly1smSPykfxRVd11KkYO/view?usp=drive_link
 - [ ] Confirm fresh-work statement (`[CONFIRM]` above)
 - [ ] Developer feedback form submitted: https://forms.gle/mLqomeCAViCzQPEN7
 
