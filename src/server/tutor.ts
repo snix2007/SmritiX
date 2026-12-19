@@ -61,16 +61,28 @@ export function getGeminiModelId(): string {
   return process.env.GEMINI_MODEL?.trim() || "gemini-flash-latest";
 }
 
+function sanitizeGeminiError(raw: string): string {
+  return raw
+    .replace(/AIza[0-9A-Za-z_-]{10,}/g, "[REDACTED_KEY]")
+    .replace(/gnf_[0-9A-Za-z_-]{10,}/g, "[REDACTED_KEY]")
+    .replace(/Bearer\s+[0-9A-Za-z._-]+/gi, "Bearer [REDACTED]")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, 220);
+}
+
 export function getGeminiHealth(): {
   configured: boolean;
   ok: boolean;
   model: string;
+  lastError: string | null;
   firstFailureReason: string | null;
 } {
   return {
     configured: Boolean(process.env.GEMINI_API_KEY?.trim()),
     ok: geminiStartupOk,
     model: getGeminiModelId(),
+    lastError: firstFailureReason,
     firstFailureReason,
   };
 }
@@ -110,11 +122,14 @@ function handleGeminiFailure(err: unknown): void {
         ? err
         : "Unknown Gemini error";
 
+  const sanitized = sanitizeGeminiError(
+    `${status ?? statusCode ?? "ERR"}: ${message}`,
+  );
+  firstFailureReason = sanitized;
   if (!loggedFirstFailure) {
     loggedFirstFailure = true;
-    firstFailureReason = `${status ?? statusCode ?? "ERR"}: ${message.slice(0, 180)}`;
     console.warn(
-      `[gemini] First call failed (model=${getGeminiModelId()}); offline tutor fallback active: ${firstFailureReason}`,
+      `[gemini] First call failed (model=${getGeminiModelId()}); offline tutor fallback active: ${sanitized}`,
     );
   }
 
@@ -149,6 +164,11 @@ export async function runGeminiStartupSelfTest(): Promise<boolean> {
     );
     const answered = Boolean(res.output_text?.trim());
     geminiStartupOk = answered;
+    if (answered) {
+      firstFailureReason = null;
+    } else {
+      firstFailureReason = "EMPTY: Gemini returned no text.";
+    }
     console.log(
       `[gemini] Startup self-test ${answered ? "PASSED" : "EMPTY"} (model=${model}).`,
     );

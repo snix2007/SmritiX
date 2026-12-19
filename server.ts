@@ -7,6 +7,7 @@ import {
   SYLLABUS_SEED_TEXT,
   TOPICS_CATALOG,
   getMisconceptionLabel,
+  getTopicMisconceptions,
   normalizeMisconceptionId,
   type LanguageCode,
 } from "./data/questionBank.ts";
@@ -58,6 +59,7 @@ import {
 } from "./src/server/roster.ts";
 import {
   buildMemorySystemInstruction,
+  deterministicClassifyMisconception,
   diagnoseAttempt,
   generateClassPlan,
   getGeminiHealth,
@@ -136,6 +138,7 @@ export async function createAppServer() {
       geminiConfigured: gem.configured,
       geminiOk: gem.ok,
       geminiModel: gem.model,
+      geminiLastError: gem.lastError,
       demoMode: isDemoModeEnabled(),
       allowBearer: isBearerAllowed(),
     });
@@ -394,6 +397,24 @@ export async function createAppServer() {
             : selectedOption.textEn
           : selectedOptionId;
 
+        if (req.body?.deferSave === true) {
+          res.json({
+            correct: diagnosis.correct,
+            correctOptionId: question.correctOptionId,
+            misconceptionId: diagnosis.misconceptionId,
+            misconceptionLabel: diagnosis.misconceptionLabel,
+            feedbackText: diagnosis.feedbackText,
+            usedFallback: diagnosis.usedFallback,
+            briefingUsed: diagnosis.briefingUsed,
+            deferredSave: true,
+            attempt: null,
+            state: null,
+            masteredNow: false,
+            previousMemoryCorrected: false,
+          });
+          return;
+        }
+
         const saved = await record_student_attempt(user.id, {
           subject: question.subject,
           topic: question.topic,
@@ -417,6 +438,107 @@ export async function createAppServer() {
           feedbackText: diagnosis.feedbackText,
           usedFallback: diagnosis.usedFallback,
           briefingUsed: diagnosis.briefingUsed,
+          deferredSave: false,
+          attempt: saved.attempt,
+          state: saved.state,
+          masteredNow: saved.masteredNow,
+          previousMemoryCorrected: saved.previousMemoryCorrected,
+        });
+      } catch (err) {
+        sendMemoryError(res, err);
+      }
+    },
+  );
+
+  // Background save after immediate feedback; re-validates correctness and misconception server-side
+  app.post(
+    "/api/practice/save",
+    requireAuth,
+    async (req: AuthedRequest, res: Response) => {
+      const user = req.user!;
+      const questionId =
+        typeof req.body?.questionId === "string"
+          ? req.body.questionId.trim()
+          : "";
+      const selectedOptionId =
+        typeof req.body?.selectedOptionId === "string"
+          ? req.body.selectedOptionId.trim()
+          : "";
+      const reasoning =
+        typeof req.body?.reasoning === "string"
+          ? req.body.reasoning.trim()
+          : "";
+      const lang = parseLanguage(req.body?.lang);
+
+      const question =
+        SEED_QUESTIONS.find((q) => q.id === questionId) ||
+        (await find_generated_variant(user.id, questionId));
+      if (!question) {
+        res.status(400).json({ error: "Selected question was not found." });
+        return;
+      }
+      if (!selectedOptionId) {
+        res.status(400).json({ error: "Please choose an answer option." });
+        return;
+      }
+      if (reasoning.length < 4 || reasoning.length > 600) {
+        res.status(400).json({
+          error: "Please write a short 'Why I chose this' explanation (4-600 chars).",
+        });
+        return;
+      }
+
+      try {
+        const selectedOption = question.options.find(
+          (o) => o.id === selectedOptionId,
+        );
+        const correct = selectedOptionId === question.correctOptionId;
+        const allowedIds = new Set<string>([
+          ...getTopicMisconceptions(question.topic).map((m) => m.id),
+          "unclassified",
+        ]);
+        const rawMiscId =
+          typeof req.body?.misconceptionId === "string"
+            ? normalizeMisconceptionId(req.body.misconceptionId)
+            : "";
+        const misconceptionId =
+          !correct && rawMiscId && allowedIds.has(rawMiscId)
+            ? rawMiscId
+            : deterministicClassifyMisconception(
+                question,
+                selectedOption,
+                reasoning,
+                correct,
+              );
+        const misconceptionLabel =
+          typeof req.body?.misconceptionLabel === "string" &&
+          req.body.misconceptionLabel.trim() &&
+          misconceptionId === rawMiscId
+            ? req.body.misconceptionLabel.trim().slice(0, 200)
+            : getMisconceptionLabel(misconceptionId, lang);
+
+        const answerDisplay = selectedOption
+          ? lang === "bn"
+            ? selectedOption.textBn
+            : selectedOption.textEn
+          : selectedOptionId;
+
+        const saved = await record_student_attempt(user.id, {
+          subject: question.subject,
+          topic: question.topic,
+          questionId: question.id,
+          questionPrompt: question.promptEn,
+          answer: answerDisplay,
+          reasoning,
+          correct,
+          misconceptionId,
+          misconceptionLabel,
+          batchCode: user.batchCode,
+          studentCode: user.studentCode,
+          waitForLearn: Boolean(req.body?.waitForLearn),
+        });
+
+        res.json({
           attempt: saved.attempt,
           state: saved.state,
           masteredNow: saved.masteredNow,
@@ -804,7 +926,10 @@ export async function createAppServer() {
       }
 
       const batchCode = req.user!.batchCode || DEFAULT_BATCH_CODE;
-      const studentAccounts = DEMO_ACCOUNTS.filter((a) => a.role === "student");
+      // Keep student_aarav (STU-01) completely untouched during peer seeding
+      const peerStudentAccounts = DEMO_ACCOUNTS.filter(
+        (a) => a.role === "student" && a.id !== "student_aarav",
+      );
 
       // Keep student_aarav (STU-01) clean so the live demo's "1/2 + 1/3 = 2/5" flow starts fresh
       const seededAttempts = [
@@ -927,7 +1052,7 @@ export async function createAppServer() {
         },
       ];
 
-      const totalSteps = studentAccounts.length + 2 + seededAttempts.length;
+      const totalSteps = peerStudentAccounts.length + 2 + seededAttempts.length;
       const jobId = `seed_${Date.now()}`;
       updateDemoJob({
         id: jobId,
@@ -936,16 +1061,16 @@ export async function createAppServer() {
         completedSteps: 0,
         totalSteps,
         percent: 2,
-        currentStepLabel: "Clearing demo spaces before idempotent re-seed…",
-        message: "Clearing existing demo data…",
+        currentStepLabel: "Clearing peer demo spaces before idempotent re-seed…",
+        message: "Clearing peer demo data (keeping Aarav untouched)…",
         error: undefined,
       });
 
       void (async () => {
         try {
           let done = 0;
-          // 1) Idempotent reset first (students + batch)
-          for (const st of studentAccounts) {
+          // 1) Idempotent reset first (9 peer students + batch; Aarav kept untouched)
+          for (const st of peerStudentAccounts) {
             await forget(st.id);
             done++;
             updateDemoJob({
@@ -1007,7 +1132,7 @@ export async function createAppServer() {
             completedSteps: totalSteps,
             percent: 100,
             currentStepLabel: "Complete",
-            message: "Seeded syllabus and 9 peer students cleanly; Aarav (STU-01) kept clean for live demo.",
+            message: "Seeded syllabus and 9 peer students cleanly; Aarav (STU-01) left untouched.",
           });
         } catch (err) {
           const msg =
@@ -1090,6 +1215,43 @@ export async function createAppServer() {
       })();
 
       res.status(202).json({ accepted: true, job: demoJobState });
+    },
+  );
+
+  // Reset only student_aarav (STU-01) without touching peer demo students
+  app.post(
+    "/api/demo/reset-aarav",
+    requireAuth,
+    requireTeacher,
+    async (req: AuthedRequest, res: Response) => {
+      if (!isDemoModeEnabled()) {
+        res.status(403).json({
+          error: "Demo reset is disabled in production unless DEMO_MODE=true.",
+        });
+        return;
+      }
+      if (demoJobState.status === "running") {
+        res.status(409).json({
+          error: "Wait for the current demo job to finish before resetting Aarav.",
+        });
+        return;
+      }
+      const batchCode = req.user!.batchCode || DEFAULT_BATCH_CODE;
+      try {
+        const result = await forget("student_aarav", {
+          batchCode,
+          studentCode: "STU-01",
+        });
+        clearServerStreakCache();
+        res.json({
+          reset: true,
+          studentId: "student_aarav",
+          studentCode: "STU-01",
+          removedBatchEvents: result.removedBatchEvents,
+        });
+      } catch (err) {
+        sendMemoryError(res, err);
+      }
     },
   );
 

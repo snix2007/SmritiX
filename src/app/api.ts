@@ -92,6 +92,14 @@ export interface PracticeSubmitDto {
   feedbackText: string;
   usedFallback: boolean;
   briefingUsed: string;
+  deferredSave?: boolean;
+  attempt: StudentAttemptDto | null;
+  state: MisconceptionStateDto | null;
+  masteredNow: boolean;
+  previousMemoryCorrected: boolean;
+}
+
+export interface PracticeSaveDto {
   attempt: StudentAttemptDto;
   state: MisconceptionStateDto;
   masteredNow: boolean;
@@ -266,8 +274,21 @@ export const api = {
     selectedOptionId: string;
     reasoning: string;
     lang: LanguageCode;
+    deferSave?: boolean;
   }) =>
     request<PracticeSubmitDto>("/api/practice/submit", {
+      method: "POST",
+      body: JSON.stringify(params),
+    }),
+  savePracticeAttempt: (params: {
+    questionId: string;
+    selectedOptionId: string;
+    reasoning: string;
+    lang: LanguageCode;
+    misconceptionId?: string;
+    misconceptionLabel?: string;
+  }) =>
+    request<PracticeSaveDto>("/api/practice/save", {
       method: "POST",
       body: JSON.stringify(params),
     }),
@@ -305,6 +326,15 @@ export const api = {
     }),
   resetDemo: () =>
     request<{ accepted: boolean; job: DemoJobDto }>("/api/demo/reset", {
+      method: "POST",
+    }),
+  resetAarav: () =>
+    request<{
+      reset: boolean;
+      studentId: string;
+      studentCode: string;
+      removedBatchEvents: number;
+    }>("/api/demo/reset-aarav", {
       method: "POST",
     }),
   addStudentNote: (text: string) =>

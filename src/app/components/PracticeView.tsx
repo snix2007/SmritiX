@@ -66,9 +66,14 @@ export function PracticeView({
   const [formError, setFormError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [result, setResult] = useState<PracticeSubmitDto | null>(null);
+  const [saveStatus, setSaveStatus] = useState<
+    "idle" | "saving" | "saved" | "error"
+  >("idle");
+  const [saveError, setSaveError] = useState<string | null>(null);
   const [showBriefing, setShowBriefing] = useState(false);
 
   const requestSeqRef = useRef(0);
+  const saveSeqRef = useRef(0);
   const submittingRef = useRef(false);
 
   async function loadQuestion(
@@ -80,6 +85,8 @@ export function PracticeView({
     setLoading(true);
     setErrorMsg(null);
     setResult(null);
+    setSaveStatus("idle");
+    setSaveError(null);
     setSelectedOption("");
     setReasoning("");
     setFormError(null);
@@ -134,6 +141,49 @@ export function PracticeView({
     await loadQuestion(topic, [], true);
   }
 
+  async function runBackgroundSave(params: {
+    questionId: string;
+    selectedOptionId: string;
+    reasoningText: string;
+    feedback: PracticeSubmitDto;
+  }) {
+    const saveSeq = ++saveSeqRef.current;
+    setSaveStatus("saving");
+    setSaveError(null);
+    try {
+      const saved = await api.savePracticeAttempt({
+        questionId: params.questionId,
+        selectedOptionId: params.selectedOptionId,
+        reasoning: params.reasoningText,
+        lang,
+        misconceptionId: params.feedback.misconceptionId,
+        misconceptionLabel: params.feedback.misconceptionLabel,
+      });
+      if (saveSeq !== saveSeqRef.current) {
+        return;
+      }
+      setResult((prev) =>
+        prev
+          ? {
+              ...prev,
+              deferredSave: false,
+              attempt: saved.attempt,
+              state: saved.state,
+              masteredNow: saved.masteredNow,
+              previousMemoryCorrected: saved.previousMemoryCorrected,
+            }
+          : prev,
+      );
+      setSaveStatus("saved");
+    } catch (err) {
+      if (saveSeq !== saveSeqRef.current) {
+        return;
+      }
+      setSaveStatus("error");
+      setSaveError(err instanceof Error ? err.message : t.common.genericError);
+    }
+  }
+
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
     if (!session || !session.question || submittingRef.current || submitting || result) return;
@@ -151,12 +201,15 @@ export function PracticeView({
     setFormError(null);
     setSubmitting(true);
     const activeQuestionId = session.question.id;
+    const chosenOption = selectedOption;
+    const trimmedReasoning = reasoning.trim();
     try {
       const res = await api.submitPractice({
         questionId: activeQuestionId,
-        selectedOptionId: selectedOption,
-        reasoning: reasoning.trim(),
+        selectedOptionId: chosenOption,
+        reasoning: trimmedReasoning,
         lang,
+        deferSave: true,
       });
       setResult(res);
       setExcludeByTopic((prev) => {
@@ -164,9 +217,21 @@ export function PracticeView({
         if (cur.includes(activeQuestionId)) return prev;
         return { ...prev, [topic]: [...cur, activeQuestionId] };
       });
+      setSubmitting(false);
+      submittingRef.current = false;
+
+      if (res.deferredSave) {
+        void runBackgroundSave({
+          questionId: activeQuestionId,
+          selectedOptionId: chosenOption,
+          reasoningText: trimmedReasoning,
+          feedback: res,
+        });
+      } else {
+        setSaveStatus("saved");
+      }
     } catch (err) {
       setFormError(err instanceof Error ? err.message : t.common.genericError);
-    } finally {
       submittingRef.current = false;
       setSubmitting(false);
     }
@@ -490,7 +555,7 @@ export function PracticeView({
               {submitting && (
                 <div className="flex items-center gap-2 text-sm font-semibold text-[#005C55] dark:text-[#5EEAD4] animate-pulse">
                   <Loader2 className="w-4 h-4 animate-spin" />
-                  <span>{t.practice.savingState}</span>
+                  <span>{t.practice.loadingQuestion}</span>
                 </div>
               )}
 
@@ -554,10 +619,34 @@ export function PracticeView({
                             ? t.practice.offlineMode
                             : t.practice.aiAssisted}
                         </span>
-                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#FFFFFF] dark:bg-[#11191E] border border-[#A7F3D0] dark:border-[#065F46] text-xs font-semibold text-[#047857] dark:text-[#6EE7B7]">
-                          <Check className="w-3.5 h-3.5" />
-                          <span>{t.practice.savedState}</span>
-                        </span>
+                        {saveStatus === "saving" ? (
+                          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#FFFFFF] dark:bg-[#11191E] border border-[#99F6E4] dark:border-[#0F766E] text-xs font-semibold text-[#005C55] dark:text-[#5EEAD4]">
+                            <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                            <span>{t.practice.savingState}</span>
+                          </span>
+                        ) : saveStatus === "error" ? (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              if (!session.question) return;
+                              void runBackgroundSave({
+                                questionId: session.question.id,
+                                selectedOptionId: selectedOption,
+                                reasoningText: reasoning.trim(),
+                                feedback: result,
+                              });
+                            }}
+                            className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#FFF1F2] dark:bg-[#3B121D] border border-[#FECDD3] dark:border-[#881337] text-xs font-semibold text-[#BE123C] dark:text-[#FDA4AF]"
+                            title={saveError || undefined}
+                          >
+                            <span>{t.practice.saveFailed} · {t.practice.saveRetry}</span>
+                          </button>
+                        ) : (
+                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#FFFFFF] dark:bg-[#11191E] border border-[#A7F3D0] dark:border-[#065F46] text-xs font-semibold text-[#047857] dark:text-[#6EE7B7]">
+                            <Check className="w-3.5 h-3.5" />
+                            <span>{t.practice.savedState}</span>
+                          </span>
+                        )}
                       </div>
                     </div>
 
@@ -578,10 +667,20 @@ export function PracticeView({
                         <span className="text-xs font-semibold text-[#64748B] dark:text-[#94A3B8]">
                           {t.practice.streakProgress}:
                         </span>
-                        <span className="font-bold text-[#0F172A] dark:text-[#F1F5F9]">
-                          {result.state.streak} / 2
-                        </span>
-                        <StatusChip status={result.state.status} lang={lang} />
+                        {result.state ? (
+                          <>
+                            <span className="font-bold text-[#0F172A] dark:text-[#F1F5F9]">
+                              {result.state.streak} / 2
+                            </span>
+                            <StatusChip status={result.state.status} lang={lang} />
+                          </>
+                        ) : (
+                          <span className="text-xs font-semibold text-[#005C55] dark:text-[#5EEAD4]">
+                            {saveStatus === "error"
+                              ? t.practice.saveFailed
+                              : t.practice.savingState}
+                          </span>
+                        )}
                       </div>
                     </div>
 

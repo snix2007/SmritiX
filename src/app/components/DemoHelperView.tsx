@@ -23,10 +23,13 @@ export function DemoHelperView({
 }: DemoHelperViewProps) {
   const t = UI_TEXT[lang];
   const [job, setJob] = useState<DemoJobDto | null>(null);
-  const [pendingAction, setPendingAction] = useState<"seed" | "reset" | null>(null);
+  const [pendingAction, setPendingAction] = useState<
+    "seed" | "reset" | "resetAarav" | null
+  >(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [resettingAarav, setResettingAarav] = useState(false);
 
   const isTeacher = userRole === "teacher";
   const isRunning = job?.status === "running" || submitting;
@@ -64,12 +67,18 @@ export function DemoHelperView({
     return () => window.clearInterval(timer);
   }, [isTeacher, job?.status, t.common.genericError]);
 
-  async function confirmRunAction(action: "seed" | "reset") {
+  async function confirmRunAction(action: "seed" | "reset" | "resetAarav") {
     setPendingAction(null);
     setSubmitting(true);
     setNotice(null);
     setErrorMsg(null);
     try {
+      if (action === "resetAarav") {
+        setResettingAarav(true);
+        await api.resetAarav();
+        setNotice(t.demo.resetAaravSuccess);
+        return;
+      }
       const res =
         action === "seed" ? await api.seedDemo() : await api.resetDemo();
       setJob(res.job);
@@ -79,6 +88,7 @@ export function DemoHelperView({
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : t.common.genericError);
     } finally {
+      setResettingAarav(false);
       setSubmitting(false);
     }
   }
@@ -161,6 +171,22 @@ export function DemoHelperView({
                   <button
                     type="button"
                     disabled={!demoMode || isRunning}
+                    onClick={() => setPendingAction("resetAarav")}
+                    className="w-full min-h-[48px] px-5 py-3 rounded-full border border-[#FDE68A] dark:border-[#92400E] bg-[#FFFBEB] dark:bg-[#332106] text-[#B45309] dark:text-[#FCD34D] hover:bg-[#FEF3C7] dark:hover:bg-[#452B08] disabled:opacity-60 font-semibold text-base inline-flex items-center justify-center gap-2 transition-all duration-150 active:scale-[0.985]"
+                  >
+                    <RotateCcw
+                      className={`w-4 h-4 ${resettingAarav ? "animate-spin" : ""}`}
+                    />
+                    <span>
+                      {resettingAarav
+                        ? t.demo.resettingAaravBtn
+                        : t.demo.resetAaravBtn}
+                    </span>
+                  </button>
+
+                  <button
+                    type="button"
+                    disabled={!demoMode || isRunning}
                     onClick={() => setPendingAction("reset")}
                     className="w-full min-h-[48px] px-5 py-3 rounded-full border border-[#FECDD3] dark:border-[#881337] text-[#BE123C] dark:text-[#FDA4AF] hover:bg-[#FFF1F2] dark:hover:bg-[#3B121D] disabled:opacity-60 font-semibold text-base inline-flex items-center justify-center gap-2 transition-all duration-150 active:scale-[0.985]"
                   >
@@ -214,12 +240,16 @@ export function DemoHelperView({
                         >
                           {pendingAction === "seed"
                             ? t.demo.confirmSeedTitle
-                            : t.demo.confirmResetTitle}
+                            : pendingAction === "resetAarav"
+                              ? t.demo.confirmResetAaravTitle
+                              : t.demo.confirmResetTitle}
                         </h3>
                         <p className="text-sm text-[#334155] dark:text-[#CBD5E1] mt-1">
                           {pendingAction === "seed"
                             ? t.demo.confirmSeedBody
-                            : t.demo.confirmResetBody}
+                            : pendingAction === "resetAarav"
+                              ? t.demo.confirmResetAaravBody
+                              : t.demo.confirmResetBody}
                         </p>
                       </div>
                     </div>

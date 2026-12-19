@@ -114,6 +114,8 @@ export const UI_TEXT = {
       offlineMode: "Offline tutor mode",
       memoryUpdated: "Memory updated",
       memoryUpdatePending: "Memory update pending",
+      saveFailed: "Save failed",
+      saveRetry: "Retry save",
     },
     mastery: {
       heading: "Mastery Map",
@@ -194,10 +196,15 @@ export const UI_TEXT = {
       controlsTitle: "Workspace Controls",
       presenterGuideBadge: "Presenter guide",
       seedBtn: "Seed test data",
-      seedingBtn: "Seeding 10 students…",
+      seedingBtn: "Seeding 9 peers…",
+      resetAaravBtn: "Reset my demo student",
+      resettingAaravBtn: "Resetting Aarav…",
+      resetAaravSuccess:
+        "Aarav Sen (STU-01) has been reset cleanly. Peer demo students were untouched.",
       resetBtn: "Reset demo",
       resettingBtn: "Clearing spaces…",
-      seedSuccess: "Demo syllabus and 10 student records saved.",
+      seedSuccess:
+        "Demo syllabus and 9 peer student records saved; Aarav Sen (STU-01) untouched.",
       resetSuccess:
         "All demo student spaces and the batch space have been cleared.",
       scriptHeading: "5-Step Walkthrough",
@@ -205,9 +212,12 @@ export const UI_TEXT = {
         "Demo seed and reset tools are restricted to the Teacher account.",
       disabledInProd:
         "Demo controls are disabled in production unless DEMO_MODE=true.",
-      confirmSeedTitle: "Reset and seed demo batch?",
+      confirmSeedTitle: "Seed 9 peer demo students?",
       confirmSeedBody:
-        "This clears existing demo records, seeds 9 peer students cleanly, and leaves Aarav Sen (STU-01) fresh for the live walkthrough.",
+        "This resets and seeds the 9 peer students and batch syllabus. Aarav Sen (STU-01) is skipped and left untouched.",
+      confirmResetAaravTitle: "Reset Aarav Sen (STU-01)?",
+      confirmResetAaravBody:
+        "This erases only Aarav Sen's personal memory space and batch events. All 9 peer students stay untouched.",
       confirmResetTitle: "Reset all demo accounts?",
       confirmResetBody:
         "This permanently erases all demo student spaces and the batch space.",
@@ -321,6 +331,8 @@ export const UI_TEXT = {
       offlineMode: "Offline tutor mode",
       memoryUpdated: "স্মৃতি আপডেট হয়েছে",
       memoryUpdatePending: "স্মৃতি আপডেট অপেক্ষমাণ",
+      saveFailed: "সংরক্ষণ ব্যর্থ হয়েছে",
+      saveRetry: "আবার সেভ করো",
     },
     mastery: {
       heading: "দক্ষতার মানচিত্র",
@@ -399,19 +411,27 @@ export const UI_TEXT = {
       controlsTitle: "ওয়ার্কস্পেস নিয়ন্ত্রণ",
       presenterGuideBadge: "উপস্থাপনা নির্দেশিকা",
       seedBtn: "টেস্ট ডেটা সিড করো",
-      seedingBtn: "১০ জন শিক্ষার্থীর তথ্য সংরক্ষণ হচ্ছে…",
+      seedingBtn: "৯ জন সহপাঠীর তথ্য সংরক্ষণ হচ্ছে…",
+      resetAaravBtn: "আমার ডেমো শিক্ষার্থী রিসেট করো",
+      resettingAaravBtn: "Aarav রিসেট হচ্ছে…",
+      resetAaravSuccess:
+        "Aarav Sen (STU-01) পরিষ্কারভাবে রিসেট হয়েছে। অন্য ডেমো শিক্ষার্থীরা অপরিবর্তিত আছে।",
       resetBtn: "ডেমো রিসেট করো",
       resettingBtn: "পরিষ্কার করা হচ্ছে…",
-      seedSuccess: "ডেমো সিলেবাস ও ১০ জন শিক্ষার্থীর তথ্য সংরক্ষিত হয়েছে।",
+      seedSuccess:
+        "ডেমো সিলেবাস ও ৯ জন সহপাঠীর তথ্য সংরক্ষিত হয়েছে; Aarav Sen (STU-01) অপরিবর্তিত।",
       resetSuccess: "সব ডেমো শিক্ষার্থী ও ব্যাচের স্মৃতি মুছে ফেলা হয়েছে।",
       scriptHeading: "৫ ধাপের ডেমো নির্দেশিকা",
       teacherOnlyNote:
         "ডেমো সিড ও রিসেট শুধুমাত্র শিক্ষক অ্যাকাউন্টের জন্য সংরক্ষিত।",
       disabledInProd:
         "প্রোডাকশনে DEMO_MODE=true ছাড়া ডেমো নিয়ন্ত্রণ বন্ধ থাকে।",
-      confirmSeedTitle: "ডেমো ব্যাচ রিসেট ও সিড করবেন?",
+      confirmSeedTitle: "৯ জন সহপাঠীর ডেমো ডেটা সিড করবেন?",
       confirmSeedBody:
-        "এটি আগের ডেমো ডেটা মুছে ৯ জন সহপাঠী সিড করবে এবং লাইভ ডেমোর জন্য Aarav Sen (STU-01)-কে পরিষ্কার রাখবে।",
+        "এটি ৯ জন সহপাঠী ও ব্যাচ সিলেবাস সিড করবে। Aarav Sen (STU-01)-কে বাদ দিয়ে অপরিবর্তিত রাখা হবে।",
+      confirmResetAaravTitle: "Aarav Sen (STU-01) রিসেট করবেন?",
+      confirmResetAaravBody:
+        "এটি শুধুমাত্র Aarav Sen-এর ব্যক্তিগত স্মৃতি ও ব্যাচ ইভেন্ট মুছে ফেলবে। বাকি ৯ জন সহপাঠী অপরিবর্তিত থাকবে।",
       confirmResetTitle: "সব ডেমো অ্যাকাউন্ট রিসেট করবেন?",
       confirmResetBody:
         "এটি সব ডেমো শিক্ষার্থী ও ব্যাচের স্মৃতি স্থায়ীভাবে মুছে ফেলবে।",
