@@ -13,18 +13,23 @@
     "test:memory": "tsx --test tests/memory.test.ts",
     "spike:geniffy": "tsx scripts/spike_events.ts",
     "seed:demo": "tsx scripts/seed.ts",
+    "seed:db": "tsx scripts/seed-db.ts",
     "verify:geniffy": "tsx scripts/verify_geniffy.ts"
   },
   "dependencies": {
     "@google/genai": "^2.4.0",
+    "@supabase/supabase-js": "^2.121.0",
     "@tailwindcss/vite": "^4.3.3",
+    "@types/multer": "^2.3.0",
     "@vitejs/plugin-react": "^6.1.1",
     "dotenv": "^17.2.3",
     "express": "^4.21.2",
     "geniffy": "^0.8.0",
     "lucide-react": "^0.546.0",
+    "multer": "^2.5.0",
     "react": "^19.0.1",
     "react-dom": "^19.0.1",
+    "unpdf": "^3.1.0",
     "vite": "^8.3.0"
   },
   "devDependencies": {

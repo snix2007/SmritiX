@@ -8,6 +8,7 @@ export interface DemoAccountSummary {
   batchCode: string;
   batchName: string;
   examTrack: string;
+  authorizedTracks?: string[];
 }
 
 export interface MisconceptionStateDto {
@@ -138,9 +139,24 @@ export interface RememberDto {
 export interface TeacherDashboardDto {
   batchCode: string;
   batchName: string;
+  departmentCode: string;
+  departmentName: string;
   batchSize: number;
   activeDemoStudents: number;
   totalEvents: number;
+  departmentStudents: Array<{
+    id: string;
+    studentCode: string;
+    name: string;
+    examTrack: string;
+    activeEvents: number;
+  }>;
+  syllabi: Array<{
+    id: string;
+    filename: string;
+    contentExcerpt: string;
+    createdAt: string;
+  }>;
   clusters: Array<{
     misconceptionId: string;
     label: string;
@@ -172,6 +188,108 @@ export interface ClassPlanDto {
   batchBriefingUsed: string;
 }
 
+export interface StorageStatusDto {
+  configured: boolean;
+  connected: boolean;
+  mode: "connected" | "unconfigured" | "schema_missing" | "empty" | "error";
+  notice: string | null;
+  counts?: {
+    examTracks: number;
+    accounts: number;
+    accountTracks: number;
+    topics: number;
+    questions: number;
+    questionBanks: number;
+  };
+  errorCode?: string | null;
+}
+
+export interface QuestionBankSummaryDto {
+  id: string;
+  title: string;
+  trackCode: string;
+  topicId: string;
+  uploadedBy: string;
+  sourceType: "pdf" | "text";
+  sourceFilename: string | null;
+  status: "draft" | "published" | "archived";
+  questionCount: number;
+  createdAt: string;
+  publishedAt: string | null;
+}
+
+export interface BankDraftQuestionDto {
+  id: string;
+  bankId: string;
+  trackCode: string;
+  topicId: string;
+  prompt: string;
+  options: Array<{ id: string; text: string }>;
+  correctOptionId: string;
+  explanation: string;
+  status: "draft" | "published" | "archived";
+  sourceNumber?: string;
+  pageNumber?: number;
+  hasDiagram?: boolean;
+  diagramDescription?: string;
+  diagramVerified?: boolean;
+  confidence?: "high" | "medium" | "low";
+  notes?: string;
+  reviewFlags: string[];
+}
+
+export interface PageCoverageSummaryDto {
+  pageNumber: number;
+  foundCount: number;
+  questionNumbers: string[];
+  hasDiagrams: boolean;
+}
+
+export interface CoverageReportDto {
+  extractedCount: number;
+  expectedTotal: number | null;
+  detectedNumbers: string[];
+  missingNumbers: number[];
+  duplicateNumbers: number[];
+  diagramCount: number;
+  unverifiedDiagramCount: number;
+  lowConfidenceCount: number;
+  pageSummaries: PageCoverageSummaryDto[];
+  warnings: string[];
+}
+
+export interface TopicOptionDto {
+  id: string;
+  subject: string;
+  subjectBn: string;
+  topicEn: string;
+  topicBn: string;
+  examTag: string;
+  accentKey: "maths" | "physics" | "chemistry";
+}
+
+export interface QuestionBankListResponseDto {
+  trackCode: string;
+  trackLabel: string;
+  storageStatus: StorageStatusDto;
+  visionAvailable?: boolean;
+  banks: QuestionBankSummaryDto[];
+  topics: TopicOptionDto[];
+}
+
+export interface ExtractBankResponseDto {
+  persisted: boolean;
+  extractionMethod?: "text" | "vision" | "hybrid-vision";
+  storageStatus: StorageStatusDto;
+  trackCode: string;
+  trackLabel: string;
+  extractedChars: number;
+  warnings: string[];
+  coverage?: CoverageReportDto;
+  bank: QuestionBankSummaryDto;
+  questions: BankDraftQuestionDto[];
+}
+
 const SESSION_TOKEN_KEY = "smriti_demo_session_token";
 
 function getStoredSessionToken(): string | null {
@@ -194,13 +312,23 @@ function setStoredSessionToken(token: string | null): void {
   }
 }
 
+export class ApiError extends Error {
+  code?: string;
+  constructor(message: string, code?: string) {
+    super(message);
+    this.name = "ApiError";
+    this.code = code;
+  }
+}
+
 async function request<T>(path: string, opts: RequestInit = {}): Promise<T> {
   const token = getStoredSessionToken();
+  const isFormData = typeof FormData !== "undefined" && opts.body instanceof FormData;
   const res = await fetch(path, {
     ...opts,
     credentials: "include",
     headers: {
-      "Content-Type": "application/json",
+      ...(isFormData ? {} : { "Content-Type": "application/json" }),
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
       ...(opts.headers as Record<string, string> | undefined),
     },
@@ -218,10 +346,11 @@ async function request<T>(path: string, opts: RequestInit = {}): Promise<T> {
   }
 
   if (!res.ok) {
-    throw new Error(
+    throw new ApiError(
       typeof payload.error === "string" && payload.error.trim()
         ? payload.error
         : "Request failed. Please try again.",
+      typeof payload.code === "string" ? payload.code : undefined,
     );
   }
 
@@ -240,6 +369,70 @@ export const api = {
     }>("/api/auth/login", {
       method: "POST",
       body: JSON.stringify({ accountId }),
+    });
+    if (res.sessionToken) {
+      setStoredSessionToken(res.sessionToken);
+    } else {
+      setStoredSessionToken(null);
+    }
+    return { user: res.user };
+  },
+  signup: async (params: {
+    name: string;
+    email: string;
+    password: string;
+    role: "student" | "teacher";
+    track: string;
+    securityQuestion: string;
+    securityAnswer: string;
+    keepSignedIn: boolean;
+  }) => {
+    const res = await request<{
+      user: DemoAccountSummary;
+      sessionToken?: string;
+    }>("/api/auth/signup", {
+      method: "POST",
+      body: JSON.stringify(params),
+    });
+    if (res.sessionToken) {
+      setStoredSessionToken(res.sessionToken);
+    } else {
+      setStoredSessionToken(null);
+    }
+    return { user: res.user };
+  },
+  verifySecurityAnswer: (params: {
+    email: string;
+    securityQuestion: string;
+    securityAnswer: string;
+  }) =>
+    request<{ verified: boolean; resetToken: string }>(
+      "/api/auth/verify-security-answer",
+      {
+        method: "POST",
+        body: JSON.stringify(params),
+      },
+    ),
+  resetPassword: (params: {
+    email: string;
+    resetToken: string;
+    newPassword: string;
+  }) =>
+    request<{ updated: boolean }>("/api/auth/reset-password", {
+      method: "POST",
+      body: JSON.stringify(params),
+    }),
+  loginWithPassword: async (params: {
+    email: string;
+    password: string;
+    keepSignedIn: boolean;
+  }) => {
+    const res = await request<{
+      user: DemoAccountSummary;
+      sessionToken?: string;
+    }>("/api/auth/login-password", {
+      method: "POST",
+      body: JSON.stringify(params),
     });
     if (res.sessionToken) {
       setStoredSessionToken(res.sessionToken);
@@ -369,4 +562,278 @@ export const api = {
       cleanedSpaces: string[];
       spacesAfter: string[];
     }>("/api/selftest"),
+  seedStorage: () =>
+    request<{
+      seeded: boolean;
+      result: {
+        examTracks: number;
+        accounts: number;
+        accountTracks: number;
+        topics: number;
+        questions: number;
+      };
+      storageStatus: StorageStatusDto;
+    }>("/api/teacher/storage/seed", { method: "POST" }),
+  getQuestionBanks: () =>
+    request<QuestionBankListResponseDto>("/api/teacher/question-banks"),
+  getQuestionBankDetail: (bankId: string) =>
+    request<{
+      bank: QuestionBankSummaryDto;
+      questions: BankDraftQuestionDto[];
+      coverage?: CoverageReportDto;
+    }>(`/api/teacher/question-banks/${encodeURIComponent(bankId)}`),
+  uploadQuestionBankFiles: (
+    files: File[],
+    onUploadProgress?: (percent: number) => void,
+    signal?: AbortSignal,
+  ) => {
+    const form = new FormData();
+    for (const file of files) {
+      form.append("files", file);
+    }
+    return new Promise<{
+      uploads: Array<{
+        uploadId: string;
+        filename: string;
+        size: number;
+        mimeType: string;
+      }>;
+    }>((resolve, reject) => {
+      if (signal?.aborted) {
+        reject(new ApiError("Upload cancelled.", "ABORTED"));
+        return;
+      }
+
+      const xhr = new XMLHttpRequest();
+      xhr.open("POST", "/api/teacher/question-banks/uploads", true);
+      xhr.withCredentials = true;
+      const token = getStoredSessionToken();
+      if (token) {
+        xhr.setRequestHeader("Authorization", `Bearer ${token}`);
+      }
+
+      const onAbort = () => {
+        xhr.abort();
+      };
+      if (signal) {
+        signal.addEventListener("abort", onAbort, { once: true });
+      }
+      const cleanup = () => {
+        if (signal) {
+          signal.removeEventListener("abort", onAbort);
+        }
+      };
+
+      if (onUploadProgress) {
+        onUploadProgress(0);
+        xhr.upload.addEventListener("progress", (evt) => {
+          if (evt.lengthComputable && evt.total > 0) {
+            const pct = Math.min(100, Math.max(0, Math.round((evt.loaded / evt.total) * 100)));
+            onUploadProgress(pct);
+          }
+        });
+      }
+
+      xhr.addEventListener("load", () => {
+        cleanup();
+        if (xhr.status === 401) {
+          setStoredSessionToken(null);
+        }
+        let payload: Record<string, unknown> = {};
+        try {
+          payload = JSON.parse(xhr.responseText || "{}") as Record<string, unknown>;
+        } catch {
+          payload = {};
+        }
+        if (xhr.status >= 200 && xhr.status < 300) {
+          onUploadProgress?.(100);
+          resolve(
+            payload as {
+              uploads: Array<{
+                uploadId: string;
+                filename: string;
+                size: number;
+                mimeType: string;
+              }>;
+            },
+          );
+          return;
+        }
+        reject(
+          new ApiError(
+            typeof payload.error === "string" && payload.error.trim()
+              ? payload.error
+              : "Upload failed. Please try again.",
+            typeof payload.code === "string" ? payload.code : undefined,
+          ),
+        );
+      });
+
+      xhr.addEventListener("error", () => {
+        cleanup();
+        reject(new ApiError("Couldn't upload file. Check your internet and try again."));
+      });
+
+      xhr.addEventListener("abort", () => {
+        cleanup();
+        reject(new ApiError("Upload cancelled.", "ABORTED"));
+      });
+
+      xhr.send(form);
+    });
+  },
+  deleteStagedQuestionBankUpload: (uploadId: string) =>
+    request<{ ok: boolean }>(
+      `/api/teacher/question-banks/uploads/${encodeURIComponent(uploadId)}`,
+      { method: "DELETE" },
+    ),
+  extractQuestionBank: (
+    params: {
+      title: string;
+      topicId: string;
+      text?: string;
+      files?: File[];
+      uploadIds?: string[];
+      scanMode?: "auto" | "vision" | "text";
+      expectedTotal?: number | null;
+      pageRangeHint?: string;
+      appendToBankId?: string;
+    },
+    onUploadProgress?: (percent: number) => void,
+  ) => {
+    if (params.files && params.files.length > 0 && (!params.uploadIds || params.uploadIds.length === 0)) {
+      const form = new FormData();
+      form.append("title", params.title);
+      form.append("topicId", params.topicId);
+      if (params.text) form.append("text", params.text);
+      if (params.scanMode) form.append("scanMode", params.scanMode);
+      if (params.expectedTotal) form.append("expectedTotal", String(params.expectedTotal));
+      if (params.pageRangeHint) form.append("pageRangeHint", params.pageRangeHint);
+      if (params.appendToBankId) form.append("appendToBankId", params.appendToBankId);
+      for (const file of params.files) {
+        form.append("files", file);
+      }
+
+      return new Promise<ExtractBankResponseDto>((resolve, reject) => {
+        const xhr = new XMLHttpRequest();
+        xhr.open("POST", "/api/teacher/question-banks/extract", true);
+        xhr.withCredentials = true;
+        const token = getStoredSessionToken();
+        if (token) {
+          xhr.setRequestHeader("Authorization", `Bearer ${token}`);
+        }
+
+        if (onUploadProgress) {
+          onUploadProgress(0);
+          xhr.upload.addEventListener("progress", (evt) => {
+            if (evt.lengthComputable && evt.total > 0) {
+              const pct = Math.min(100, Math.max(0, Math.round((evt.loaded / evt.total) * 100)));
+              onUploadProgress(pct);
+            }
+          });
+          xhr.upload.addEventListener("load", () => {
+            onUploadProgress(100);
+          });
+        }
+
+        xhr.addEventListener("load", () => {
+          if (xhr.status === 401) {
+            setStoredSessionToken(null);
+          }
+          let payload: Record<string, unknown> = {};
+          try {
+            payload = JSON.parse(xhr.responseText || "{}") as Record<string, unknown>;
+          } catch {
+            payload = {};
+          }
+          if (xhr.status >= 200 && xhr.status < 300) {
+            resolve(payload as unknown as ExtractBankResponseDto);
+            return;
+          }
+          reject(
+            new ApiError(
+              typeof payload.error === "string" && payload.error.trim()
+                ? payload.error
+                : "Upload failed. Please try again.",
+              typeof payload.code === "string" ? payload.code : undefined,
+            ),
+          );
+        });
+
+        xhr.addEventListener("error", () => {
+          reject(new ApiError("Couldn't upload file. Check your internet and try again."));
+        });
+
+        xhr.addEventListener("abort", () => {
+          reject(new ApiError("Upload cancelled.", "ABORTED"));
+        });
+
+        xhr.send(form);
+      });
+    }
+    return request<ExtractBankResponseDto>("/api/teacher/question-banks/extract", {
+      method: "POST",
+      body: JSON.stringify({
+        title: params.title,
+        topicId: params.topicId,
+        text: params.text || "",
+        uploadIds: params.uploadIds && params.uploadIds.length > 0 ? params.uploadIds : undefined,
+        scanMode: params.scanMode || "auto",
+        expectedTotal: params.expectedTotal || undefined,
+        pageRangeHint: params.pageRangeHint || undefined,
+        appendToBankId: params.appendToBankId || undefined,
+      }),
+    });
+  },
+  updateQuestionBank: (
+    bankId: string,
+    params: {
+      title?: string;
+      topicId?: string;
+      questions: Array<{
+        id?: string;
+        prompt: string;
+        options: Array<{ id: string; text: string }>;
+        correctOptionId: string;
+        explanation?: string;
+        sourceNumber?: string;
+        pageNumber?: number;
+        hasDiagram?: boolean;
+        diagramDescription?: string;
+        diagramVerified?: boolean;
+        confidence?: "high" | "medium" | "low";
+        notes?: string;
+      }>;
+    },
+  ) =>
+    request<{
+      bank: QuestionBankSummaryDto;
+      questions: BankDraftQuestionDto[];
+      coverage?: CoverageReportDto;
+    }>(`/api/teacher/question-banks/${encodeURIComponent(bankId)}`, {
+      method: "PUT",
+      body: JSON.stringify(params),
+    }),
+  publishQuestionBank: (bankId: string) =>
+    request<{
+      bank: QuestionBankSummaryDto;
+      publishedCount: number;
+      trackLabel: string;
+    }>(`/api/teacher/question-banks/${encodeURIComponent(bankId)}/publish`, {
+      method: "POST",
+    }),
+  deleteQuestionBank: (bankId: string) =>
+    request<{ deleted: boolean }>(
+      `/api/teacher/question-banks/${encodeURIComponent(bankId)}`,
+      { method: "DELETE" },
+    ),
+  askAssistant: (params: {
+    message: string;
+    lang: "en" | "bn";
+    history?: Array<{ role: "user" | "assistant"; text: string }>;
+  }) =>
+    request<{ reply: string; generatedAtIst: string }>("/api/assistant/ask", {
+      method: "POST",
+      body: JSON.stringify(params),
+    }),
 };

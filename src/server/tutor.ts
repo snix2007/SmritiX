@@ -588,6 +588,7 @@ export async function selectPracticeQuestion(params: {
   lang: LanguageCode;
   excludeQuestionIds?: string[];
   resetRotation?: boolean;
+  questionPool?: SeedQuestion[];
 }): Promise<{
   question: ClientPracticeQuestion | null;
   exhausted: boolean;
@@ -613,8 +614,12 @@ export async function selectPracticeQuestion(params: {
       get_generated_variants(params.userId, params.topic),
     ]);
 
-  const bankQuestions = SEED_QUESTIONS.filter((q) => q.topic === params.topic);
-  const basePool = bankQuestions.length > 0 ? bankQuestions : SEED_QUESTIONS;
+  const sourceQuestions =
+    params.questionPool && params.questionPool.length > 0
+      ? params.questionPool
+      : SEED_QUESTIONS;
+  const bankQuestions = sourceQuestions.filter((q) => q.topic === params.topic);
+  const basePool = bankQuestions.length > 0 ? bankQuestions : sourceQuestions;
   const pool: SeedQuestion[] = [...basePool, ...storedVariants];
 
   const excluded = new Set<string>([

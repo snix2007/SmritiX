@@ -15,11 +15,15 @@
     font-family: var(--font-sans);
     font-size: 16px;
     -webkit-font-smoothing: antialiased;
+    overflow-x: clip;
+    max-width: 100%;
   }
 
   body {
     background-color: #F7FAF8;
     color: #0F172A;
+    overflow-x: clip;
+    max-width: 100%;
   }
 
   html.dark body {
@@ -171,10 +175,140 @@
   );
 }
 
+@keyframes smritiFloatSlow {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-6px);
+  }
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+html.lang-bn body {
+  font-family: "Noto Sans Bengali", "DM Sans", system-ui, sans-serif;
+}
+
+.animate-float {
+  animation: smritiFloatSlow 5.2s ease-in-out infinite;
+}
+
+.btn-sweep {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  transition: color 320ms cubic-bezier(0.22, 1, 0.36, 1), border-color 320ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.btn-sweep::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform 360ms cubic-bezier(0.22, 1, 0.36, 1);
+  border-radius: inherit;
+}
+
+.btn-sweep:hover::before,
+.btn-sweep:focus-visible::before,
+.group:hover .btn-sweep::before {
+  transform: scaleX(1);
+}
+
+.btn-sweep-contrast::before {
+  background-color: #0F172A;
+}
+
+.btn-sweep-contrast:hover,
+.btn-sweep-contrast:focus-visible,
+.group:hover .btn-sweep-contrast {
+  color: #FFFFFF !important;
+}
+
+html.dark .btn-sweep-contrast::before {
+  background-color: #F1F5F9;
+}
+
+html.dark .btn-sweep-contrast:hover,
+html.dark .btn-sweep-contrast:focus-visible,
+html.dark .group:hover .btn-sweep-contrast {
+  color: #0B1114 !important;
+}
+
+.btn-sweep-green::before {
+  background: linear-gradient(to right, #0F766E, #047857);
+}
+
+.btn-sweep-green:hover,
+.btn-sweep-green:focus-visible,
+.group:hover .btn-sweep-green {
+  color: #FFFFFF !important;
+  border-color: #047857 !important;
+}
+
+.btn-sweep-green:hover svg,
+.btn-sweep-green:focus-visible svg,
+.group:hover .btn-sweep-green svg {
+  color: #FFFFFF !important;
+  transition: color 260ms ease;
+}
+
+/* Circular theme reveal via View Transitions API */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+::view-transition-new(root) {
+  z-index: 9999;
+}
+
+/* Liquid-glass outline on non-active nav links */
+.nav-link {
+  border: 1px solid transparent;
+  transition: color 240ms ease, border-color 240ms ease, background-color 240ms ease, box-shadow 240ms ease;
+}
+
+.nav-link:not(.nav-active):hover,
+.nav-link:not(.nav-active):focus-visible {
+  border-color: rgba(15, 118, 110, 0.45);
+  background-color: rgba(15, 118, 110, 0.06);
+  box-shadow: 0 0 0 1px rgba(15, 118, 110, 0.12);
+}
+
+html.dark .nav-link:not(.nav-active):hover,
+html.dark .nav-link:not(.nav-active):focus-visible {
+  border-color: rgba(94, 234, 212, 0.48);
+  background-color: rgba(94, 234, 212, 0.08);
+  box-shadow: 0 0 0 1px rgba(94, 234, 212, 0.15);
+}
+
+/* Interactive Aurora Orbs Background */
+.aurora-orb {
+  position: fixed;
+  border-radius: 9999px;
+  filter: blur(80px);
+  pointer-events: none;
+  transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
+  }
+  .btn-sweep::before {
+    transition: none !important;
+  }
+  .aurora-orb {
+    transition: none !important;
   }
 }

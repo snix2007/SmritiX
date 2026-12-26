@@ -1,0 +1,1012 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sign in to SmritiX</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'brand-emerald': '#047857',
+        'brand-teal': '#0F766E',
+        'streak-amber': '#F59E0B',
+        'streak-orange': '#EA580C',
+        'light-primary': '#005C55',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#CCFBF1',
+        'light-on-primary-container': '#0F766E',
+        'light-secondary': '#4338CA',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#E0E7FF',
+        'light-on-secondary-container': '#3730A3',
+        'light-tertiary': '#6D28D9',
+        'light-on-tertiary': '#FFFFFF',
+        'light-tertiary-container': '#EDE9FE',
+        'light-on-tertiary-container': '#5B21B6',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FEE2E2',
+        'light-on-error-container': '#991B1B',
+        'light-background': '#F7FAF8',
+        'light-on-background': '#0F172A',
+        'light-surface': '#F7FAF8',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#F1F5F4',
+        'light-surface-container': '#E8EEEC',
+        'light-surface-container-high': '#DEE6E3',
+        'light-on-surface': '#0F172A',
+        'light-on-surface-variant': '#334155',
+        'light-outline': '#64748B',
+        'light-outline-variant': '#CBD5E1',
+        'light-status-open-bg': '#FFF1F2',
+        'light-status-open-text': '#BE123C',
+        'light-status-open-border': '#FECDD3',
+        'light-status-improving-bg': '#F0F9FF',
+        'light-status-improving-text': '#0369A1',
+        'light-status-improving-border': '#BAE6FD',
+        'light-status-mastered-bg': '#ECFDF5',
+        'light-status-mastered-text': '#047857',
+        'light-status-mastered-border': '#A7F3D0',
+        'light-streak-bg': '#FFFBEB',
+        'light-streak-text': '#B45309',
+        'light-streak-border': '#FDE68A',
+        'dark-primary': '#5EEAD4',
+        'dark-on-primary': '#042F2E',
+        'dark-primary-container': '#115E59',
+        'dark-on-primary-container': '#CCFBF1',
+        'dark-secondary': '#A5B4FC',
+        'dark-on-secondary': '#1E1B4B',
+        'dark-secondary-container': '#312E81',
+        'dark-on-secondary-container': '#E0E7FF',
+        'dark-tertiary': '#C4B5FD',
+        'dark-on-tertiary': '#2E1065',
+        'dark-tertiary-container': '#4C1D95',
+        'dark-on-tertiary-container': '#EDE9FE',
+        'dark-error': '#FCA5A5',
+        'dark-on-error': '#450A0A',
+        'dark-error-container': '#7F1D1D',
+        'dark-on-error-container': '#FEE2E2',
+        'dark-background': '#0B1114',
+        'dark-on-background': '#F1F5F9',
+        'dark-surface': '#0B1114',
+        'dark-surface-container-lowest': '#11191E',
+        'dark-surface-container-low': '#162026',
+        'dark-surface-container': '#1C2830',
+        'dark-surface-container-high': '#24333D',
+        'dark-on-surface': '#F1F5F9',
+        'dark-on-surface-variant': '#CBD5E1',
+        'dark-outline': '#94A3B8',
+        'dark-outline-variant': '#2D3D47',
+        'dark-status-open-bg': '#3B121D',
+        'dark-status-open-text': '#FDA4AF',
+        'dark-status-open-border': '#881337',
+        'dark-status-improving-bg': '#0C2D48',
+        'dark-status-improving-text': '#7DD3FC',
+        'dark-status-improving-border': '#075985',
+        'dark-status-mastered-bg': '#063729',
+        'dark-status-mastered-text': '#6EE7B7',
+        'dark-status-mastered-border': '#065F46',
+        'dark-streak-bg': '#332106',
+        'dark-streak-text': '#FCD34D',
+        'dark-streak-border': '#92400E',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '10px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '40px',
+        'page-margin': '20px',
+      },
+      fontFamily: {
+        'display': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'headline': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'title': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'body': ['"DM Sans"', 'sans-serif'],
+        'label': ['"DM Sans"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['28px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['22px', { lineHeight: '30px', letterSpacing: '-0.2px', fontWeight: '700' }],
+        'title-lg': ['18px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['18px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['15px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-md': ['13px', { lineHeight: '18px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.3px', fontWeight: '600' }],
+        'bengali-body': ['16px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '400' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'surface-enter': '220ms',
+        'ring-progress': '600ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'ring-progress': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'ring-progress': 'cubic-bezier(0.22, 1, 0.36, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@600;700;800&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Bengali:wght@400;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+    [hidden] { display: none !important; }
+    html.lang-bn body { font-family: "Noto Sans Bengali", "DM Sans", sans-serif; }
+    @keyframes fadeSlideUp {
+      from { opacity: 0; transform: translateY(14px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-6px); }
+    }
+    .animate-enter { animation: fadeSlideUp 420ms cubic-bezier(0.2, 0, 0, 1) both; }
+    .animate-float { animation: floatSlow 5s ease-in-out infinite; }
+
+    /* Loading-bar style hover color sweep */
+    .btn-sweep {
+      position: relative;
+      overflow: hidden;
+      isolation: isolate;
+      transition: color 320ms cubic-bezier(0.22, 1, 0.36, 1), border-color 320ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .btn-sweep::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: -1;
+      transform: scaleX(0);
+      transform-origin: left center;
+      transition: transform 360ms cubic-bezier(0.22, 1, 0.36, 1);
+      border-radius: inherit;
+    }
+    .btn-sweep:hover::before,
+    .btn-sweep:focus-visible::before,
+    .group:hover .btn-sweep::before {
+      transform: scaleX(1);
+    }
+    /* Green CTA -> sweeps to Black (light mode) or White (dark mode) */
+    .btn-sweep-contrast::before {
+      background-color: #0F172A;
+    }
+    .btn-sweep-contrast:hover,
+    .btn-sweep-contrast:focus-visible,
+    .group:hover .btn-sweep-contrast {
+      color: #FFFFFF !important;
+    }
+    html.dark .btn-sweep-contrast::before {
+      background-color: #F1F5F9;
+    }
+    html.dark .btn-sweep-contrast:hover,
+    html.dark .btn-sweep-contrast:focus-visible,
+    html.dark .group:hover .btn-sweep-contrast {
+      color: #0B1114 !important;
+    }
+    /* Neutral / Black buttons -> sweep to Green with White text */
+    .btn-sweep-green::before {
+      background: linear-gradient(to right, #0F766E, #047857);
+    }
+    .btn-sweep-green:hover,
+    .btn-sweep-green:focus-visible,
+    .group:hover .btn-sweep-green {
+      color: #FFFFFF !important;
+      border-color: #047857 !important;
+    }
+    .btn-sweep-green:hover .material-symbols-outlined,
+    .btn-sweep-green:focus-visible .material-symbols-outlined,
+    .group:hover .btn-sweep-green .material-symbols-outlined {
+      color: #FFFFFF !important;
+      transition: color 260ms ease;
+    }
+
+    /* Circular theme reveal via View Transitions API */
+    ::view-transition-old(root),
+    ::view-transition-new(root) {
+      animation: none;
+      mix-blend-mode: normal;
+    }
+    ::view-transition-new(root) {
+      z-index: 9999;
+    }
+
+    /* Interactive Aurora & Matrix Background */
+    .aurora-orb {
+      position: fixed;
+      border-radius: 9999px;
+      filter: blur(80px);
+      pointer-events: none;
+      transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
+      will-change: transform;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .animate-enter, .animate-float { animation: none !important; }
+      .btn-sweep::before { transition: none !important; }
+      .aurora-orb { transition: none !important; }
+    }
+  </style>
+</head>
+<body class="bg-light-background dark:bg-dark-background text-light-on-surface dark:text-dark-on-surface font-body antialiased overflow-x-hidden">
+  <!-- Light Mode: Interactive Flowing Silk Wave Ribbons Canvas -->
+  <canvas id="bg-waves-canvas" aria-hidden="true" class="block dark:hidden fixed inset-0 w-full h-full pointer-events-none z-0"></canvas>
+
+  <!-- Dark Mode: Mouse-Reactive Constellation Network Canvas (from Sign In / Up_1) -->
+  <canvas id="constellation-canvas" aria-hidden="true" class="hidden dark:block fixed inset-0 w-full h-full pointer-events-none z-0"></canvas>
+
+  <!-- Light Mode: Ambient Parallax Aurora Orbs -->
+  <div aria-hidden="true" class="block dark:hidden fixed inset-0 overflow-hidden pointer-events-none z-0">
+    <div id="aurora-1" class="aurora-orb -top-24 -left-24 w-[420px] h-[420px] bg-brand-teal/15"></div>
+    <div id="aurora-2" class="aurora-orb top-1/3 -right-24 w-[380px] h-[380px] bg-light-secondary/10"></div>
+    <div id="aurora-3" class="aurora-orb -bottom-28 left-1/3 w-[440px] h-[440px] bg-brand-emerald/12"></div>
+  </div>
+
+  <div class="min-h-[1024px] flex flex-col relative z-10" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- Transparent Floating Top Bar -->
+    <header class="w-full bg-transparent pt-gutter-md">
+      <div class="max-w-6xl mx-auto px-page-margin flex items-center justify-between gap-gutter-md">
+        <a href="SignIn-copy-54fe17.html" class="group inline-flex items-center gap-gutter-sm p-1.5 pr-gutter-md rounded-full bg-light-surface-container-lowest/75 dark:bg-dark-surface-container-low/75 backdrop-blur-md border border-light-outline-variant/60 dark:border-dark-outline-variant/60 shadow-sm hover:border-light-primary/50 dark:hover:border-dark-primary/50 transition-all duration-300 shrink-0">
+          <div class="w-9 h-9 rounded-full bg-gradient-to-br from-brand-teal to-brand-emerald flex items-center justify-center text-light-on-primary shadow-sm group-hover:scale-105 transition-transform duration-300 shrink-0">
+            <span data-design-text-token="title-md" class="font-headline text-title-md font-bold">S</span>
+          </div>
+          <span data-design-text-token="title-lg" class="font-headline text-title-lg text-light-on-surface dark:text-dark-on-surface font-bold">SmritiX</span>
+          <span class="hidden sm:inline-flex items-center gap-1 ml-1 pl-2 border-l border-light-outline-variant/70 dark:border-dark-outline-variant/70 font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant group-hover:text-light-primary dark:group-hover:text-dark-primary transition-colors duration-300">
+            <span class="material-symbols-outlined text-[14px] group-hover:-translate-x-0.5 transition-transform duration-300" aria-hidden="true">arrow_back</span>
+            <span>Home</span>
+          </span>
+        </a>
+
+        <div class="inline-flex items-center gap-gutter-xs p-1.5 rounded-full bg-light-surface-container-lowest/75 dark:bg-dark-surface-container-low/75 backdrop-blur-md border border-light-outline-variant/60 dark:border-dark-outline-variant/60 shadow-sm shrink-0">
+          <button id="lang-toggle" type="button" onclick="toggleLanguage()" class="btn-sweep btn-sweep-green inline-flex items-center justify-center min-h-[40px] px-gutter-md rounded-full text-light-on-surface dark:text-dark-on-surface border border-transparent">
+            <span id="lang-label" data-design-text-token="label-lg" class="font-label text-label-lg">বাংলা</span>
+          </button>
+
+          <button id="theme-toggle" type="button" onclick="toggleTheme(event)" aria-label="Toggle color theme" class="btn-sweep btn-sweep-green inline-flex items-center justify-center w-10 h-10 rounded-full text-light-on-surface-variant dark:text-dark-on-surface-variant border border-transparent">
+            <span id="theme-icon" class="material-symbols-outlined text-[20px]" aria-hidden="true">dark_mode</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Split-Canvas Workspace -->
+    <main class="flex-1 w-full max-w-6xl mx-auto px-page-margin py-gutter-xl grid grid-cols-1 lg:grid-cols-12 gap-gutter-xl items-start">
+
+      <!-- Left Showcase Column (5 cols): Brand Story -->
+      <aside class="lg:col-span-5 animate-enter">
+        <div class="relative overflow-hidden rounded-xl bg-gradient-to-br from-light-primary-container via-light-secondary-container to-light-status-open-bg dark:from-dark-primary-container dark:via-dark-secondary-container dark:to-dark-status-open-bg border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface dark:text-dark-on-surface p-gutter-xl shadow-sm space-y-gutter-lg">
+          <div aria-hidden="true" class="pointer-events-none absolute -top-16 -right-16 w-56 h-56 rounded-full bg-light-surface-container-lowest/50 dark:bg-dark-on-surface/10 blur-2xl"></div>
+          <div aria-hidden="true" class="pointer-events-none absolute -bottom-20 -left-16 w-64 h-64 rounded-full bg-light-surface-container-lowest/40 dark:bg-dark-primary/15 blur-2xl"></div>
+          <div class="relative z-10 space-y-gutter-md">
+            <span class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-full bg-light-surface-container-lowest/85 dark:bg-dark-surface-container-lowest/75 border border-light-outline-variant/70 dark:border-dark-outline-variant text-light-primary dark:text-dark-primary font-label text-label-sm">
+              <span class="material-symbols-outlined text-[16px]" aria-hidden="true">auto_awesome</span>
+              <span>Madhyamik · HS · WBJEE · JEE · NEET</span>
+            </span>
+
+            <h1 data-design-text-token="display-lg" data-i18n="heroHeadline" class="font-headline text-display-lg-mobile md:text-display-lg text-light-on-surface dark:text-dark-on-surface text-balance">
+              Turn every mistake into mastery.
+            </h1>
+
+            <p data-design-text-token="body-md" data-i18n="heroDesc" class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
+              SmritiX remembers where you slipped, adapts your next question, and helps teachers spot batch-wide patterns in seconds.
+            </p>
+          </div>
+
+          <!-- Floating Preview Pills -->
+          <div class="relative z-10 grid grid-cols-3 gap-gutter-sm pt-gutter-sm">
+            <div class="rounded-md bg-light-surface-container-lowest/85 dark:bg-dark-surface-container-lowest/75 border border-light-outline-variant/70 dark:border-dark-outline-variant p-gutter-sm text-center animate-float">
+              <div class="font-headline text-title-lg text-light-on-surface dark:text-dark-on-surface tabular-nums">10</div>
+              <div class="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Students</div>
+            </div>
+            <div class="rounded-md bg-light-surface-container-lowest/85 dark:bg-dark-surface-container-lowest/75 border border-light-outline-variant/70 dark:border-dark-outline-variant p-gutter-sm text-center animate-float" style="animation-delay: 0.6s;">
+              <div class="font-headline text-title-lg text-light-on-surface dark:text-dark-on-surface tabular-nums">4</div>
+              <div class="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Subjects</div>
+            </div>
+            <div class="rounded-md bg-light-surface-container-lowest/85 dark:bg-dark-surface-container-lowest/75 border border-light-outline-variant/70 dark:border-dark-outline-variant p-gutter-sm text-center animate-float" style="animation-delay: 1.2s;">
+              <div class="font-headline text-title-lg text-light-on-surface dark:text-dark-on-surface tabular-nums">2/2</div>
+              <div class="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Mastery</div>
+            </div>
+          </div>
+        </div>
+      </aside>
+
+      <!-- Right Sign-In Column (7 cols): Real Sign In / Create Account + Collapsible Demo Dropdown -->
+      <section class="lg:col-span-7 rounded-xl bg-light-surface-container-lowest/88 dark:bg-dark-surface-container-lowest/88 backdrop-blur-xl border border-light-outline-variant dark:border-dark-outline-variant p-gutter-lg md:p-gutter-xl shadow-sm space-y-gutter-lg animate-enter" style="animation-delay: 80ms;">
+        <header class="flex flex-col sm:flex-row sm:items-center justify-between gap-gutter-md border-b border-light-outline-variant dark:border-dark-outline-variant pb-gutter-md">
+          <div class="space-y-gutter-xs">
+            <h2 id="auth-heading" data-design-text-token="headline-lg" data-i18n="signInTitle" class="font-headline text-headline-lg text-light-on-surface dark:text-dark-on-surface">
+              Sign in to SmritiX
+            </h2>
+            <p id="auth-subtitle" data-design-text-token="body-md" data-i18n="signInSubtitle" class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
+              Use your school email and password, or create a new account.
+            </p>
+          </div>
+
+          <!-- Role Switcher (Student / Teacher) -->
+          <div role="tablist" aria-label="Account role" class="inline-flex items-center p-1 rounded-full bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant shrink-0 self-start sm:self-auto">
+            <button id="role-student" type="button" role="tab" aria-selected="true" onclick="selectRole(&#39;student&#39;)" class="btn-sweep btn-sweep-contrast inline-flex items-center gap-gutter-xs min-h-[36px] px-gutter-md rounded-full bg-gradient-to-r from-brand-teal to-brand-emerald text-light-on-primary shadow-sm font-label text-label-md">
+              <span class="material-symbols-outlined text-[16px]" aria-hidden="true">school</span>
+              <span data-design-text-token="label-md" data-i18n="roleStudent">Student</span>
+            </button>
+            <button id="role-teacher" type="button" role="tab" aria-selected="false" onclick="selectRole(&#39;teacher&#39;)" class="btn-sweep btn-sweep-green inline-flex items-center gap-gutter-xs min-h-[36px] px-gutter-md rounded-full text-light-on-surface-variant dark:text-dark-on-surface-variant font-label text-label-md">
+              <span class="material-symbols-outlined text-[16px]" aria-hidden="true">groups</span>
+              <span data-design-text-token="label-md" data-i18n="roleTeacher">Teacher</span>
+            </button>
+          </div>
+        </header>
+
+        <!-- Real Sign-In / Create Account Form -->
+        <form onsubmit="handleRealSignIn(event)" class="space-y-gutter-md">
+          <!-- Extra fields for Create Account mode (hidden by default) -->
+          <div id="signup-fields" hidden class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
+            <label data-component-id="input-field-text" data-component-type="input-field" data-component-variant="text" class="block space-y-gutter-xs">
+              <span data-design-text-token="label-md" data-i18n="fullNameLabel" class="block font-label text-label-md text-light-on-surface dark:text-dark-on-surface">Full name</span>
+              <input id="fullname-input" type="text" autocomplete="name" placeholder="Aarav Sen" class="w-full min-h-[44px] px-gutter-md py-gutter-sm rounded-md bg-light-surface-container-lowest dark:bg-dark-surface-container-low text-light-on-surface dark:text-dark-on-surface placeholder:text-light-outline dark:placeholder:text-dark-outline border border-light-outline-variant dark:border-dark-outline-variant focus:border-light-primary dark:focus:border-dark-primary focus:ring-2 focus:ring-light-primary/20 dark:focus:ring-dark-primary/20 font-body text-body-md">
+            </label>
+
+            <label class="block space-y-gutter-xs">
+              <span data-design-text-token="label-md" data-i18n="trackLabel" class="block font-label text-label-md text-light-on-surface dark:text-dark-on-surface">Exam track / Batch</span>
+              <select id="track-select" class="w-full min-h-[44px] px-gutter-md py-gutter-sm rounded-md bg-light-surface-container-lowest dark:bg-dark-surface-container-low text-light-on-surface dark:text-dark-on-surface border border-light-outline-variant dark:border-dark-outline-variant focus:border-light-primary dark:focus:border-dark-primary focus:ring-2 focus:ring-light-primary/20 dark:focus:ring-dark-primary/20 font-body text-body-md">
+                <option value="Madhyamik">Madhyamik · Batch A</option>
+                <option value="HS">HS · Class 12</option>
+                <option value="WBJEE">WBJEE</option>
+                <option value="JEE">JEE</option>
+                <option value="NEET">NEET</option>
+              </select>
+            </label>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
+            <label data-component-id="input-field-text" data-component-type="input-field" data-component-variant="text" class="block space-y-gutter-xs">
+              <span data-design-text-token="label-md" data-i18n="emailLabel" class="block font-label text-label-md text-light-on-surface dark:text-dark-on-surface">Email address</span>
+              <input id="email-input" type="email" required autocomplete="email" placeholder="aarav.sen@smritix.edu" class="w-full min-h-[44px] px-gutter-md py-gutter-sm rounded-md bg-light-surface-container-lowest dark:bg-dark-surface-container-low text-light-on-surface dark:text-dark-on-surface placeholder:text-light-outline dark:placeholder:text-dark-outline border border-light-outline-variant dark:border-dark-outline-variant focus:border-light-primary dark:focus:border-dark-primary focus:ring-2 focus:ring-light-primary/20 dark:focus:ring-dark-primary/20 font-body text-body-md">
+            </label>
+
+            <div class="space-y-gutter-xs">
+              <div class="flex items-center justify-between gap-gutter-sm">
+                <label for="password-input" data-design-text-token="label-md" data-i18n="passwordLabel" class="block font-label text-label-md text-light-on-surface dark:text-dark-on-surface">Password</label>
+                <a id="forgot-password-link" href="#forgot-password" data-design-text-token="label-sm" data-i18n="forgotPassword" class="font-label text-label-sm text-light-primary dark:text-dark-primary hover:underline">Forgot password?</a>
+              </div>
+              <div class="relative flex items-center">
+                <input id="password-input" type="password" required autocomplete="current-password" placeholder="••••••••" class="w-full min-h-[44px] pl-gutter-md pr-12 py-gutter-sm rounded-md bg-light-surface-container-lowest dark:bg-dark-surface-container-low text-light-on-surface dark:text-dark-on-surface placeholder:text-light-outline dark:placeholder:text-dark-outline border border-light-outline-variant dark:border-dark-outline-variant focus:border-light-primary dark:focus:border-dark-primary focus:ring-2 focus:ring-light-primary/20 dark:focus:ring-dark-primary/20 font-body text-body-md">
+                <button type="button" onclick="togglePassword()" aria-label="Toggle password visibility" class="absolute right-0 inline-flex items-center justify-center w-11 h-11 text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface">
+                  <span id="password-eye" class="material-symbols-outlined text-[20px]" aria-hidden="true">visibility</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-gutter-md pt-gutter-xs">
+            <label class="inline-flex items-center gap-gutter-sm min-h-[44px] cursor-pointer">
+              <input type="checkbox" checked class="w-4 h-4 rounded border-light-outline dark:border-dark-outline text-light-primary focus:ring-light-primary">
+              <span data-design-text-token="label-md" data-i18n="rememberMe" class="font-label text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant">Keep me signed in</span>
+            </label>
+
+            <button id="real-signin-btn" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="submit" class="btn-sweep btn-sweep-contrast w-full sm:w-auto inline-flex items-center justify-center gap-gutter-sm min-h-[48px] px-gutter-xl py-gutter-sm rounded-md bg-gradient-to-r from-brand-teal to-brand-emerald text-light-on-primary shadow-sm active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary focus-visible:ring-offset-2">
+              <span id="auth-submit-label" data-design-text-token="label-lg" data-i18n="signInBtn" class="font-label text-label-lg">Sign in</span>
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_forward</span>
+            </button>
+          </div>
+
+          <!-- Switch between Sign in and Create account -->
+          <div class="flex items-center justify-between flex-wrap gap-gutter-sm pt-gutter-xs border-t border-light-outline-variant/60 dark:border-dark-outline-variant/60">
+            <span id="auth-switch-prompt" data-design-text-token="label-md" class="font-body text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
+              New to SmritiX?
+            </span>
+            <button id="auth-switch-btn" type="button" onclick="toggleAuthMode()" class="btn-sweep btn-sweep-green inline-flex items-center gap-gutter-xs min-h-[38px] px-gutter-md rounded-full bg-light-surface-container-low dark:bg-dark-surface-container-low text-light-primary dark:text-dark-primary border border-light-outline-variant dark:border-dark-outline-variant font-label text-label-md">
+              <span id="auth-switch-label">Create an account</span>
+              <span class="material-symbols-outlined text-[16px]" aria-hidden="true">person_add</span>
+            </button>
+          </div>
+
+          <div id="signin-feedback" hidden class="rounded-md bg-light-status-mastered-bg dark:bg-dark-status-mastered-bg border border-light-status-mastered-border dark:border-dark-status-mastered-border px-gutter-md py-gutter-sm text-light-status-mastered-text dark:text-dark-status-mastered-text font-label text-label-md flex items-center gap-gutter-sm">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">check_circle</span>
+            <span id="signin-feedback-text">Signed in! Opening your workspace…</span>
+          </div>
+        </form>
+
+        <!-- Collapsible Optional Fast Demo Testing Dropdown -->
+        <div class="rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low/60 dark:bg-dark-surface-container-low/60 overflow-hidden">
+          <button id="demo-dropdown-toggle" type="button" onclick="toggleDemoDropdown()" aria-expanded="false" aria-controls="demo-dropdown-panel" class="btn-sweep btn-sweep-green w-full px-gutter-md py-gutter-sm min-h-[48px] flex items-center justify-between gap-gutter-md text-left text-light-on-surface dark:text-dark-on-surface">
+            <div class="flex items-center gap-gutter-sm min-w-0">
+              <span class="material-symbols-outlined text-[18px] text-light-primary dark:text-dark-primary shrink-0" aria-hidden="true">bolt</span>
+              <span data-design-text-token="label-md" data-i18n="orDemoDivider" class="font-label text-label-md font-semibold">Optional fast demo testing</span>
+              <span class="hidden sm:inline-flex items-center px-gutter-sm py-0.5 rounded-full bg-light-surface-container-lowest/90 dark:bg-dark-surface-container-lowest/80 border border-light-outline-variant/70 dark:border-dark-outline-variant text-light-on-surface-variant dark:text-dark-on-surface-variant font-label text-label-sm">1 Teacher · 10 Students</span>
+            </div>
+            <span id="demo-dropdown-arrow" class="material-symbols-outlined text-[20px] transition-transform duration-300 shrink-0" aria-hidden="true">expand_more</span>
+          </button>
+
+          <div id="demo-dropdown-panel" hidden class="p-gutter-md pt-gutter-sm border-t border-light-outline-variant dark:border-dark-outline-variant space-y-gutter-md bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest">
+            <!-- Optional Demo Teacher -->
+            <div class="space-y-gutter-sm">
+              <div class="flex items-center justify-between gap-gutter-sm">
+                <div class="flex items-center gap-gutter-sm">
+                  <span class="material-symbols-outlined text-[20px] text-light-primary dark:text-dark-primary" aria-hidden="true">groups</span>
+                  <h3 data-design-text-token="title-md" data-i18n="demoTeacherHeading" class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">
+                    Demo Teacher
+                  </h3>
+                </div>
+                <span class="px-gutter-sm py-gutter-xs rounded-full bg-light-primary-container dark:bg-dark-primary-container text-light-on-primary-container dark:text-dark-on-primary-container font-label text-label-sm">Batch Lead</span>
+              </div>
+
+              <button type="button" onclick="handleSignIn(this, &#39;teacher&#39;)" data-component-id="card-interactive-2" data-component-type="card" data-component-variant="interactive" class="group w-full text-left rounded-lg bg-light-primary-container/40 dark:bg-dark-primary-container/30 border border-light-primary/35 dark:border-dark-primary/35 px-gutter-md py-gutter-sm hover:border-light-primary dark:hover:border-dark-primary hover:-translate-y-0.5 hover:shadow-md transition-transform transition-shadow duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary flex items-center justify-between gap-gutter-md min-h-[64px]">
+                <div class="flex items-center gap-gutter-md">
+                  <div class="w-10 h-10 rounded-full bg-gradient-to-br from-brand-teal to-brand-emerald text-light-on-primary flex items-center justify-center font-headline text-title-md font-bold shrink-0">
+                    AC
+                  </div>
+                  <div>
+                    <div data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">Ananya Chatterjee</div>
+                    <div data-design-text-token="label-sm" data-i18n="teacherMeta" class="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Madhyamik 2027 · Batch A</div>
+                  </div>
+                </div>
+                <span class="continue-label btn-sweep btn-sweep-contrast inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-full bg-gradient-to-r from-brand-teal to-brand-emerald text-light-on-primary font-label text-label-md shadow-sm shrink-0">
+                  <span data-design-text-token="label-md" data-i18n="continueBtn">Continue</span>
+                  <span class="material-symbols-outlined text-[16px]" aria-hidden="true">arrow_forward</span>
+                </span>
+              </button>
+            </div>
+
+            <!-- Optional Demo Students Grid -->
+            <div class="space-y-gutter-sm">
+              <div class="flex items-center gap-gutter-sm">
+                <span class="material-symbols-outlined text-[20px] text-light-primary dark:text-dark-primary" aria-hidden="true">school</span>
+                <h3 data-design-text-token="title-md" data-i18n="demoStudentsHeading" class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">
+                  Demo Students (Madhyamik · HS · WBJEE · JEE · NEET)
+                </h3>
+              </div>
+
+              <div id="students-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-sm">
+                <!-- Populated by script -->
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </main>
+
+  </div>
+
+  <script>
+    const students = [
+      { code: 'STU-01', initials: 'AS', name: 'Aarav Sen', badge: 'Madhyamik', track: 'Madhyamik 2027 · Batch A', tone: 'bg-light-primary-container dark:bg-dark-primary-container text-light-on-primary-container dark:text-dark-on-primary-container' },
+      { code: 'STU-02', initials: 'DR', name: 'Diya Roy', badge: 'Madhyamik', track: 'Madhyamik 2027 · Batch A', tone: 'bg-light-primary-container dark:bg-dark-primary-container text-light-on-primary-container dark:text-dark-on-primary-container' },
+      { code: 'STU-03', initials: 'KM', name: 'Kabya Mondal', badge: 'HS · WBJEE', track: 'Madhyamik 2027 · Batch A', tone: 'bg-light-secondary-container dark:bg-dark-secondary-container text-light-on-secondary-container dark:text-dark-on-secondary-container' },
+      { code: 'STU-04', initials: 'RD', name: 'Riya Das', badge: 'Madhyamik', track: 'Madhyamik 2027 · Batch A', tone: 'bg-light-primary-container dark:bg-dark-primary-container text-light-on-primary-container dark:text-dark-on-primary-container' },
+      { code: 'STU-05', initials: 'SP', name: 'Sourav Pal', badge: 'JEE', track: 'Madhyamik 2027 · Batch A', tone: 'bg-light-secondary-container dark:bg-dark-secondary-container text-light-on-secondary-container dark:text-dark-on-secondary-container' },
+      { code: 'STU-06', initials: 'AS', name: 'Anisha Saha', badge: 'NEET', track: 'Madhyamik 2027 · Batch A', tone: 'bg-light-tertiary-container dark:bg-dark-tertiary-container text-light-on-tertiary-container dark:text-dark-on-tertiary-container' },
+      { code: 'STU-07', initials: 'RG', name: 'Ritam Ghosh', badge: 'Madhyamik', track: 'Madhyamik 2027 · Batch A', tone: 'bg-light-primary-container dark:bg-dark-primary-container text-light-on-primary-container dark:text-dark-on-primary-container' },
+      { code: 'STU-08', initials: 'TB', name: 'Tania Biswas', badge: 'Madhyamik', track: 'Madhyamik 2027 · Batch A', tone: 'bg-light-primary-container dark:bg-dark-primary-container text-light-on-primary-container dark:text-dark-on-primary-container' },
+      { code: 'STU-09', initials: 'NC', name: 'Neel Chatterjee', badge: 'WBJEE', track: 'Madhyamik 2027 · Batch A', tone: 'bg-light-secondary-container dark:bg-dark-secondary-container text-light-on-secondary-container dark:text-dark-on-secondary-container' },
+      { code: 'STU-10', initials: 'MD', name: 'Megha Dutta', badge: 'Placement', track: 'Madhyamik 2027 · Batch A', tone: 'bg-light-tertiary-container dark:bg-dark-tertiary-container text-light-on-tertiary-container dark:text-dark-on-tertiary-container' }
+    ];
+
+    const i18n = {
+      en: {
+        tagline: "AI tutor that remembers students' mistakes and helps them learn better through personalized lessons.",
+        heroHeadline: "Turn every mistake into mastery.",
+        heroDesc: "SmritiX remembers where you slipped, adapts your next question, and helps teachers spot batch-wide patterns in seconds.",
+        signInTitle: "Sign in to SmritiX",
+        signInSubtitle: "Use your school email and password, or create a new account.",
+        signUpTitle: "Create your SmritiX account",
+        signUpSubtitle: "Set up your student or teacher profile to start personalized practice.",
+        roleStudent: "Student",
+        roleTeacher: "Teacher",
+        fullNameLabel: "Full name",
+        trackLabel: "Exam track / Batch",
+        emailLabel: "Email address",
+        passwordLabel: "Password",
+        forgotPassword: "Forgot password?",
+        rememberMe: "Keep me signed in",
+        signInBtn: "Sign in",
+        createAccountBtn: "Create account",
+        newPrompt: "New to SmritiX?",
+        existingPrompt: "Already have an account?",
+        switchToSignUp: "Create an account",
+        switchToSignIn: "Sign in instead",
+        orDemoDivider: "Optional fast demo testing",
+        demoStudentsHeading: "Demo Students (Madhyamik · HS · WBJEE · JEE · NEET)",
+        demoTeacherHeading: "Demo Teacher",
+        teacherMeta: "Madhyamik 2027 · Batch A",
+        continueBtn: "Continue",
+        langBtn: "বাংলা"
+      },
+      bn: {
+        tagline: "এআই টিউটর যা শিক্ষার্থীদের ভুল মনে রাখে এবং ব্যক্তিগতকৃত পাঠের মাধ্যমে আরও ভালোভাবে শিখতে সাহায্য করে।",
+        heroHeadline: "প্রতিটি ভুলকে দক্ষতায় রূপান্তর করুন।",
+        heroDesc: "SmritiX মনে রাখে আপনি কোথায় ভুল করেছেন, পরবর্তী প্রশ্ন সাজায় এবং শিক্ষকদের ব্যাচের ভুলগুলো দ্রুত বুঝতে সাহায্য করে।",
+        signInTitle: "SmritiX-এ সাইন ইন করুন",
+        signInSubtitle: "আপনার স্কুলের ইমেইল ও পাসওয়ার্ড ব্যবহার করুন, অথবা নতুন অ্যাকাউন্ট তৈরি করুন।",
+        signUpTitle: "নতুন SmritiX অ্যাকাউন্ট তৈরি করুন",
+        signUpSubtitle: "ব্যক্তিগতকৃত অনুশীলন শুরু করতে আপনার প্রোফাইল তৈরি করুন।",
+        roleStudent: "শিক্ষার্থী",
+        roleTeacher: "শিক্ষক",
+        fullNameLabel: "পুরো নাম",
+        trackLabel: "পরীক্ষার বিভাগ / ব্যাচ",
+        emailLabel: "ইমেইল ঠিকানা",
+        passwordLabel: "পাসওয়ার্ড",
+        forgotPassword: "পাসওয়ার্ড ভুলে গেছেন?",
+        rememberMe: "আমাকে সাইন ইন রাখুন",
+        signInBtn: "সাইন ইন",
+        createAccountBtn: "অ্যাকাউন্ট তৈরি করুন",
+        newPrompt: "SmritiX-এ নতুন?",
+        existingPrompt: "আগে থেকেই অ্যাকাউন্ট আছে?",
+        switchToSignUp: "নতুন অ্যাকাউন্ট খুলুন",
+        switchToSignIn: "সাইন ইন করুন",
+        orDemoDivider: "দ্রুত ডেমো পরীক্ষার জন্য (ঐচ্ছিক)",
+        demoStudentsHeading: "ডেমো শিক্ষার্থী (মাধ্যমিক · HS · WBJEE · JEE · NEET)",
+        demoTeacherHeading: "ডেমো শিক্ষক",
+        teacherMeta: "মাধ্যমিক ২০২৭ · ব্যাচ A",
+        continueBtn: "এগিয়ে যান",
+        langBtn: "English"
+      }
+    };
+
+    let currentLang = 'en';
+    let currentRole = 'student';
+    let authMode = 'signin';
+
+    function syncAuthCopy() {
+      const t = i18n[currentLang];
+      const isSignUp = authMode === 'signup';
+      document.getElementById('auth-heading').textContent = isSignUp ? t.signUpTitle : t.signInTitle;
+      document.getElementById('auth-subtitle').textContent = isSignUp ? t.signUpSubtitle : t.signInSubtitle;
+      document.getElementById('auth-submit-label').textContent = isSignUp ? t.createAccountBtn : t.signInBtn;
+      document.getElementById('auth-switch-prompt').textContent = isSignUp ? t.existingPrompt : t.newPrompt;
+      document.getElementById('auth-switch-label').textContent = isSignUp ? t.switchToSignIn : t.switchToSignUp;
+      const switchIcon = document.querySelector('#auth-switch-btn .material-symbols-outlined');
+      if (switchIcon) switchIcon.textContent = isSignUp ? 'login' : 'person_add';
+    }
+
+    function toggleAuthMode() {
+      authMode = authMode === 'signin' ? 'signup' : 'signin';
+      const isSignUp = authMode === 'signup';
+      const signupFields = document.getElementById('signup-fields');
+      const fullnameInput = document.getElementById('fullname-input');
+      const forgotLink = document.getElementById('forgot-password-link');
+      const feedback = document.getElementById('signin-feedback');
+
+      if (isSignUp) {
+        signupFields.removeAttribute('hidden');
+        fullnameInput.setAttribute('required', 'required');
+        forgotLink.setAttribute('hidden', 'hidden');
+      } else {
+        signupFields.setAttribute('hidden', 'hidden');
+        fullnameInput.removeAttribute('required');
+        forgotLink.removeAttribute('hidden');
+      }
+      feedback.setAttribute('hidden', 'hidden');
+      syncAuthCopy();
+    }
+
+    function toggleDemoDropdown() {
+      const panel = document.getElementById('demo-dropdown-panel');
+      const toggle = document.getElementById('demo-dropdown-toggle');
+      const arrow = document.getElementById('demo-dropdown-arrow');
+      const isHidden = panel.hasAttribute('hidden');
+      if (isHidden) {
+        panel.removeAttribute('hidden');
+        toggle.setAttribute('aria-expanded', 'true');
+        arrow.style.transform = 'rotate(180deg)';
+      } else {
+        panel.setAttribute('hidden', 'hidden');
+        toggle.setAttribute('aria-expanded', 'false');
+        arrow.style.transform = 'rotate(0deg)';
+      }
+    }
+
+    function selectRole(role) {
+      currentRole = role;
+      const sBtn = document.getElementById('role-student');
+      const tBtn = document.getElementById('role-teacher');
+      const emailInput = document.getElementById('email-input');
+      const activeClasses = ['bg-gradient-to-r', 'from-brand-teal', 'to-brand-emerald', 'text-light-on-primary', 'shadow-sm', 'btn-sweep-contrast'];
+      const inactiveClasses = ['text-light-on-surface-variant', 'dark:text-dark-on-surface-variant', 'btn-sweep-green'];
+
+      if (role === 'student') {
+        sBtn.setAttribute('aria-selected', 'true');
+        tBtn.setAttribute('aria-selected', 'false');
+        sBtn.classList.add(...activeClasses);
+        sBtn.classList.remove(...inactiveClasses);
+        tBtn.classList.remove(...activeClasses);
+        tBtn.classList.add(...inactiveClasses);
+        emailInput.placeholder = 'aarav.sen@smritix.edu';
+      } else {
+        tBtn.setAttribute('aria-selected', 'true');
+        sBtn.setAttribute('aria-selected', 'false');
+        tBtn.classList.add(...activeClasses);
+        tBtn.classList.remove(...inactiveClasses);
+        sBtn.classList.remove(...activeClasses);
+        sBtn.classList.add(...inactiveClasses);
+        emailInput.placeholder = 'ananya.chatterjee@smritix.edu';
+      }
+    }
+
+    function togglePassword() {
+      const input = document.getElementById('password-input');
+      const eye = document.getElementById('password-eye');
+      const isPassword = input.type === 'password';
+      input.type = isPassword ? 'text' : 'password';
+      eye.textContent = isPassword ? 'visibility_off' : 'visibility';
+    }
+
+    function handleRealSignIn(e) {
+      e.preventDefault();
+      const feedback = document.getElementById('signin-feedback');
+      const feedbackText = document.getElementById('signin-feedback-text');
+      const email = document.getElementById('email-input').value.trim();
+      const fullName = document.getElementById('fullname-input').value.trim();
+      const roleLabel = currentRole === 'teacher'
+        ? (currentLang === 'en' ? 'Teacher' : 'শিক্ষক')
+        : (currentLang === 'en' ? 'Student' : 'শিক্ষার্থী');
+      if (authMode === 'signup') {
+        feedbackText.textContent = currentLang === 'en'
+          ? `Account created for ${fullName || email} (${roleLabel}). Opening workspace…`
+          : `${fullName || email} (${roleLabel})-এর জন্য অ্যাকাউন্ট তৈরি হয়েছে। ওয়ার্কস্পেস খুলছে…`;
+      } else {
+        feedbackText.textContent = currentLang === 'en'
+          ? `Signed in as ${roleLabel} (${email}). Opening workspace…`
+          : `${roleLabel} হিসেবে সাইন ইন হয়েছে (${email})। ওয়ার্কস্পেস খুলছে…`;
+      }
+      feedback.removeAttribute('hidden');
+    }
+
+    function renderStudents() {
+      const grid = document.getElementById('students-grid');
+      const continueText = i18n[currentLang].continueBtn;
+      grid.innerHTML = students.map((s, idx) => `
+        <button
+          type="button"
+          onclick="handleSignIn(this, '${s.code}')"
+          data-component-id="card-interactive-2"
+          data-component-type="card"
+          data-component-variant="interactive"
+          class="group w-full text-left rounded-lg bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant px-gutter-md py-gutter-sm hover:border-light-primary dark:hover:border-dark-primary hover:bg-light-surface-container-lowest dark:hover:bg-dark-surface-container hover:-translate-y-0.5 hover:shadow-md transition-transform transition-shadow transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary flex items-center justify-between gap-gutter-sm min-h-[64px]"
+        >
+          <div class="flex items-center gap-gutter-md min-w-0">
+            <div class="w-10 h-10 rounded-full ${s.tone} flex items-center justify-center font-headline text-label-lg font-bold shrink-0">
+              ${s.initials}
+            </div>
+            <div class="min-w-0">
+              <div class="flex items-center gap-gutter-xs flex-wrap">
+                <span data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">${s.name}</span>
+              </div>
+              <div data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant mt-gutter-xs">${s.code} · ${s.badge} · Batch A</div>
+            </div>
+          </div>
+          <span class="continue-label inline-flex items-center gap-gutter-xs font-label text-label-md text-light-primary dark:text-dark-primary shrink-0 group-hover:translate-x-0.5 transition-transform duration-state-change">
+            <span data-design-text-token="label-md">${continueText}</span>
+            <span class="material-symbols-outlined text-[16px]" aria-hidden="true">arrow_forward</span>
+          </span>
+        </button>
+      `).join('');
+    }
+
+    function handleSignIn(btn, id) {
+      const label = btn.querySelector('.continue-label');
+      if (!label) return;
+      label.innerHTML = `<span class="material-symbols-outlined text-[16px] animate-spin" aria-hidden="true">progress_activity</span><span>${currentLang === 'en' ? 'Opening…' : 'খুলছে…'}</span>`;
+      setTimeout(() => {
+        renderStudents();
+        const teacherLabel = document.querySelector('[onclick*="teacher"] .continue-label');
+        if (teacherLabel) {
+          teacherLabel.innerHTML = `<span data-design-text-token="label-md">${i18n[currentLang].continueBtn}</span><span class="material-symbols-outlined text-[16px]" aria-hidden="true">arrow_forward</span>`;
+        }
+      }, 850);
+    }
+
+    function applyThemeToggle() {
+      const isDark = document.documentElement.classList.toggle('dark');
+      document.getElementById('theme-icon').textContent = isDark ? 'light_mode' : 'dark_mode';
+    }
+
+    function toggleTheme(event) {
+      const btn = (event && event.currentTarget) || document.getElementById('theme-toggle');
+      const rect = btn ? btn.getBoundingClientRect() : { left: window.innerWidth - 60, top: 32, width: 44, height: 44 };
+      const x = rect.left + rect.width / 2;
+      const y = rect.top + rect.height / 2;
+      const endRadius = Math.hypot(Math.max(x, window.innerWidth - x), Math.max(y, window.innerHeight - y));
+
+      if (!document.startViewTransition || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        applyThemeToggle();
+        return;
+      }
+
+      const transition = document.startViewTransition(() => {
+        applyThemeToggle();
+      });
+
+      transition.ready.then(() => {
+        document.documentElement.animate(
+          {
+            clipPath: [
+              `circle(0px at ${x}px ${y}px)`,
+              `circle(${endRadius}px at ${x}px ${y}px)`
+            ]
+          },
+          {
+            duration: 540,
+            easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
+            pseudoElement: '::view-transition-new(root)'
+          }
+        );
+      });
+    }
+
+    function toggleLanguage() {
+      currentLang = currentLang === 'en' ? 'bn' : 'en';
+      document.documentElement.classList.toggle('lang-bn', currentLang === 'bn');
+      document.getElementById('lang-label').textContent = i18n[currentLang].langBtn;
+      document.querySelectorAll('[data-i18n]').forEach(el => {
+        const key = el.getAttribute('data-i18n');
+        if (i18n[currentLang][key]) el.textContent = i18n[currentLang][key];
+      });
+      renderStudents();
+      syncAuthCopy();
+    }
+
+    renderStudents();
+
+    // Interactive Flowing Silk Wave Ribbons (cursor-reactive fluid waves + click swell)
+    (function initFlowingSilkWaves() {
+      const canvas = document.getElementById('bg-waves-canvas');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      const aurora1 = document.getElementById('aurora-1');
+      const aurora2 = document.getElementById('aurora-2');
+      const aurora3 = document.getElementById('aurora-3');
+      const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+      let width = 0;
+      let height = 0;
+      let dpr = 1;
+      const mouse = { x: 0.5, y: 0.5, targetX: 0.5, targetY: 0.5, active: false };
+      let swell = 0;
+      let swellX = 0.5;
+
+      const ribbons = [
+        { yBase: 0.18, amp: 34, freq: 0.0026, speed: 0.00055, phase: 0.0, width: 1.8, fillAlpha: 0.06, strokeAlpha: 0.22, hue: 'teal' },
+        { yBase: 0.30, amp: 44, freq: 0.0021, speed: -0.00042, phase: 1.3, width: 1.4, fillAlpha: 0.05, strokeAlpha: 0.18, hue: 'indigo' },
+        { yBase: 0.46, amp: 38, freq: 0.0029, speed: 0.00048, phase: 2.5, width: 2.0, fillAlpha: 0.07, strokeAlpha: 0.26, hue: 'emerald' },
+        { yBase: 0.62, amp: 48, freq: 0.0019, speed: -0.00038, phase: 3.7, width: 1.5, fillAlpha: 0.05, strokeAlpha: 0.19, hue: 'teal' },
+        { yBase: 0.78, amp: 36, freq: 0.0024, speed: 0.00052, phase: 4.9, width: 1.7, fillAlpha: 0.06, strokeAlpha: 0.22, hue: 'indigo' },
+        { yBase: 0.90, amp: 28, freq: 0.0031, speed: -0.00046, phase: 5.8, width: 1.3, fillAlpha: 0.05, strokeAlpha: 0.16, hue: 'emerald' }
+      ];
+
+      function resize() {
+        dpr = Math.min(window.devicePixelRatio || 1, 2);
+        width = window.innerWidth;
+        height = window.innerHeight;
+        canvas.width = Math.floor(width * dpr);
+        canvas.height = Math.floor(height * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+
+      window.addEventListener('resize', resize);
+      resize();
+
+      window.addEventListener('mousemove', (e) => {
+        mouse.targetX = e.clientX / Math.max(width, 1);
+        mouse.targetY = e.clientY / Math.max(height, 1);
+        mouse.active = true;
+
+        if (!reducedMotion && aurora1 && aurora2 && aurora3) {
+          const nx = (mouse.targetX - 0.5) * 2;
+          const ny = (mouse.targetY - 0.5) * 2;
+          aurora1.style.transform = `translate3d(${nx * 20}px, ${ny * 16}px, 0)`;
+          aurora2.style.transform = `translate3d(${nx * -24}px, ${ny * 18}px, 0)`;
+          aurora3.style.transform = `translate3d(${nx * 16}px, ${ny * -20}px, 0)`;
+        }
+      }, { passive: true });
+
+      window.addEventListener('mouseleave', () => {
+        mouse.active = false;
+      });
+
+      window.addEventListener('click', (e) => {
+        if (reducedMotion) return;
+        swell = 1;
+        swellX = e.clientX / Math.max(width, 1);
+      });
+
+      function getColors(hue, isDark) {
+        if (hue === 'emerald') {
+          return isDark ? [52, 211, 153] : [4, 120, 87];
+        }
+        if (hue === 'indigo') {
+          return isDark ? [165, 180, 252] : [67, 56, 202];
+        }
+        return isDark ? [94, 234, 212] : [15, 118, 110];
+      }
+
+      function drawFrame(now) {
+        if (!document.documentElement.classList.contains('dark')) {
+          ctx.clearRect(0, 0, width, height);
+
+          // Smooth cursor interpolation
+          mouse.x += (mouse.targetX - mouse.x) * 0.08;
+          mouse.y += (mouse.targetY - mouse.y) * 0.08;
+          swell *= 0.94;
+
+          const step = Math.max(16, Math.floor(width / 56));
+
+          for (let r = 0; r < ribbons.length; r++) {
+            const rb = ribbons[r];
+            const [cr, cg, cb] = getColors(rb.hue, false);
+            const baseY = rb.yBase * height;
+
+            const points = [];
+            for (let x = -step; x <= width + step; x += step) {
+              const xNorm = x / Math.max(width, 1);
+              const primaryWave = Math.sin(x * rb.freq + now * rb.speed + rb.phase) * rb.amp;
+              const harmonicWave = Math.cos(x * rb.freq * 1.75 - now * rb.speed * 1.3 + rb.phase) * (rb.amp * 0.42);
+
+              // Cursor magnetic lift/bend
+              let cursorPull = 0;
+              if (mouse.active) {
+                const dx = xNorm - mouse.x;
+                const dy = (baseY / Math.max(height, 1)) - mouse.y;
+                const dist = Math.hypot(dx * 1.3, dy);
+                if (dist < 0.42) {
+                  const influence = Math.pow(1 - dist / 0.42, 2);
+                  cursorPull = (mouse.y * height - baseY) * 0.38 * influence;
+                }
+              }
+
+              // Click harmonic swell
+              let clickSwell = 0;
+              if (swell > 0.02) {
+                const dxSwell = Math.abs(xNorm - swellX);
+                const envelope = Math.exp(-dxSwell * dxSwell * 14);
+                clickSwell = Math.sin((1 - swell) * Math.PI * 3 + r * 0.6) * 42 * swell * envelope;
+              }
+
+              points.push({ x, y: baseY + primaryWave + harmonicWave + cursorPull + clickSwell });
+            }
+
+            // Translucent silk ribbon fill below curve
+            ctx.beginPath();
+            ctx.moveTo(points[0].x, points[0].y);
+            for (let i = 1; i < points.length - 1; i++) {
+              const xc = (points[i].x + points[i + 1].x) / 2;
+              const yc = (points[i].y + points[i + 1].y) / 2;
+              ctx.quadraticCurveTo(points[i].x, points[i].y, xc, yc);
+            }
+            const last = points[points.length - 1];
+            ctx.lineTo(last.x, last.y);
+
+            // Stroke luminous crest
+            const grad = ctx.createLinearGradient(0, baseY - rb.amp, width, baseY + rb.amp);
+            grad.addColorStop(0, `rgba(${cr}, ${cg}, ${cb}, ${(rb.strokeAlpha * 0.35).toFixed(3)})`);
+            grad.addColorStop(0.5, `rgba(${cr}, ${cg}, ${cb}, ${rb.strokeAlpha.toFixed(3)})`);
+            grad.addColorStop(1, `rgba(${cr}, ${cg}, ${cb}, ${(rb.strokeAlpha * 0.35).toFixed(3)})`);
+            ctx.strokeStyle = grad;
+            ctx.lineWidth = rb.width;
+            ctx.stroke();
+
+            // Soft silk veil fill down to bottom
+            ctx.lineTo(width + step, height);
+            ctx.lineTo(-step, height);
+            ctx.closePath();
+            const fillGrad = ctx.createLinearGradient(0, baseY - rb.amp, 0, Math.min(height, baseY + 260));
+            fillGrad.addColorStop(0, `rgba(${cr}, ${cg}, ${cb}, ${rb.fillAlpha.toFixed(3)})`);
+            fillGrad.addColorStop(1, `rgba(${cr}, ${cg}, ${cb}, 0)`);
+            ctx.fillStyle = fillGrad;
+            ctx.fill();
+          }
+        }
+
+        if (!reducedMotion) {
+          requestAnimationFrame(drawFrame);
+        }
+      }
+
+      if (reducedMotion) {
+        drawFrame(1200);
+      } else {
+        requestAnimationFrame(drawFrame);
+      }
+    })();
+
+    // Dark Mode: Mouse-Reactive Constellation Network Canvas (from Sign In / Up_1)
+    (function initConstellation() {
+      const canvas = document.getElementById('constellation-canvas');
+      if (!canvas) return;
+      const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const ctx = canvas.getContext('2d');
+      let w = canvas.width = window.innerWidth;
+      let h = canvas.height = window.innerHeight;
+      const mouse = { x: -9999, y: -9999 };
+      const count = 42;
+      const nodes = Array.from({ length: count }, () => ({
+        x: Math.random() * w,
+        y: Math.random() * h,
+        vx: (Math.random() - 0.5) * 0.45,
+        vy: (Math.random() - 0.5) * 0.45,
+        r: Math.random() * 1.8 + 1.2
+      }));
+
+      window.addEventListener('resize', () => {
+        w = canvas.width = window.innerWidth;
+        h = canvas.height = window.innerHeight;
+      });
+      window.addEventListener('mousemove', e => { mouse.x = e.clientX; mouse.y = e.clientY; }, { passive: true });
+      window.addEventListener('mouseleave', () => { mouse.x = -9999; mouse.y = -9999; });
+
+      function draw() {
+        if (document.documentElement.classList.contains('dark')) {
+          ctx.clearRect(0, 0, w, h);
+          const dotColor = 'rgba(94, 234, 212, 0.45)';
+          const lineRgb = '94, 234, 212';
+
+          for (let i = 0; i < nodes.length; i++) {
+            const n = nodes[i];
+            if (!reducedMotion) {
+              const dxm = mouse.x - n.x;
+              const dym = mouse.y - n.y;
+              const dm = Math.hypot(dxm, dym);
+              if (dm < 180 && dm > 1) {
+                n.x += (dxm / dm) * 0.45;
+                n.y += (dym / dm) * 0.45;
+              }
+              n.x += n.vx;
+              n.y += n.vy;
+              if (n.x < 0 || n.x > w) n.vx *= -1;
+              if (n.y < 0 || n.y > h) n.vy *= -1;
+            }
+
+            ctx.beginPath();
+            ctx.arc(n.x, n.y, n.r, 0, Math.PI * 2);
+            ctx.fillStyle = dotColor;
+            ctx.fill();
+
+            for (let j = i + 1; j < nodes.length; j++) {
+              const m = nodes[j];
+              const dist = Math.hypot(n.x - m.x, n.y - m.y);
+              if (dist < 135) {
+                ctx.beginPath();
+                ctx.moveTo(n.x, n.y);
+                ctx.lineTo(m.x, m.y);
+                ctx.strokeStyle = `rgba(${lineRgb}, ${(1 - dist / 135) * 0.18})`;
+                ctx.lineWidth = 1;
+                ctx.stroke();
+              }
+            }
+          }
+        }
+        if (!reducedMotion) {
+          requestAnimationFrame(draw);
+        }
+      }
+      draw();
+    })();
+  </script>
+
+
+</body></html>

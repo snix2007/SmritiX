@@ -1,19 +1,13 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { Award, Brain, CheckCircle2, Loader2, Pencil, Plus, RefreshCw, Trash2 } from "lucide-react";
 import { api, type RememberDto } from "../api";
+import { formatMemorySummaryLines, parseMemoryEntry } from "../formatMemory";
 import { UI_TEXT, formatIstDateTime, type Lang } from "../i18n";
 import { StatusChip } from "./StatusChip";
 
 interface RememberViewProps {
   lang: Lang;
   onForgotten: () => void;
-}
-
-function cleanMemoryText(raw: string): string {
-  return raw
-    .replace(/\s*\[qid:[^\]]+\]/gi, "")
-    .replace(/\s+/g, " ")
-    .trim();
 }
 
 export function RememberView({ lang, onForgotten }: RememberViewProps) {
@@ -32,7 +26,6 @@ export function RememberView({ lang, onForgotten }: RememberViewProps) {
 
   const [noteText, setNoteText] = useState("");
   const [noteStatus, setNoteStatus] = useState<"idle" | "saving" | "learned" | "error">("idle");
-  const [noteSourceId, setNoteSourceId] = useState<string | null>(null);
   const [noteError, setNoteError] = useState<string | null>(null);
 
   async function load() {
@@ -94,10 +87,8 @@ export function RememberView({ lang, onForgotten }: RememberViewProps) {
     }
     setNoteError(null);
     setNoteStatus("saving");
-    setNoteSourceId(null);
     try {
       const created = await api.addStudentNote(trimmed);
-      setNoteSourceId(created.source.id);
       if (created.source.status === "learned") {
         setNoteStatus("learned");
       } else {
@@ -119,16 +110,17 @@ export function RememberView({ lang, onForgotten }: RememberViewProps) {
 
   const masteredStates =
     data?.states.filter((s) => s.status === "mastered") || [];
+  const summaryLines = formatMemorySummaryLines(data?.contextText, lang);
 
   return (
     <div className="space-y-6 animate-fade-up">
       <div className="flex flex-wrap items-start justify-between gap-4">
-        <div className="flex items-start gap-3.5">
+        <div className="flex items-start gap-3.5 min-w-0">
           <div className="w-12 h-12 rounded-[16px] bg-[#CCFBF1] dark:bg-[#115E59] text-[#005C55] dark:text-[#5EEAD4] flex items-center justify-center shrink-0">
             <Brain className="w-6 h-6" />
           </div>
-          <div>
-            <h1 className="text-2xl sm:text-3xl font-extrabold text-[#0F172A] dark:text-[#F1F5F9] tracking-tight">
+          <div className="min-w-0">
+            <h1 className="text-2xl sm:text-3xl font-extrabold text-[#0F172A] dark:text-[#F1F5F9] tracking-tight break-words">
               {t.remember.heading}
             </h1>
             <p className="text-base text-[#334155] dark:text-[#CBD5E1] mt-1">
@@ -192,9 +184,17 @@ export function RememberView({ lang, onForgotten }: RememberViewProps) {
                   {t.remember.contextHeading}
                 </h2>
                 <div className="p-4 rounded-[14px] bg-[#F1F5F4]/80 dark:bg-[#162026] border border-[#CBD5E1]/70 dark:border-[#2D3D47]">
-                  <p className="text-sm text-[#334155] dark:text-[#CBD5E1] whitespace-pre-wrap leading-relaxed">
-                    {data?.contextText}
-                  </p>
+                  {summaryLines.length === 0 ? (
+                    <p className="text-sm text-[#334155] dark:text-[#CBD5E1] leading-relaxed">
+                      {t.remember.emptySummary}
+                    </p>
+                  ) : (
+                    <ul className="space-y-2 text-sm text-[#334155] dark:text-[#CBD5E1] leading-relaxed list-disc pl-5">
+                      {summaryLines.slice(0, 8).map((line, idx) => (
+                        <li key={`${idx}_${line.slice(0, 24)}`}>{line}</li>
+                      ))}
+                    </ul>
+                  )}
                 </div>
               </div>
             </div>
@@ -253,10 +253,7 @@ export function RememberView({ lang, onForgotten }: RememberViewProps) {
               {noteStatus === "learned" && (
                 <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#ECFDF5] dark:bg-[#063729] border border-[#A7F3D0] dark:border-[#065F46] text-xs font-semibold text-[#047857] dark:text-[#6EE7B7]">
                   <CheckCircle2 className="w-3.5 h-3.5" />
-                  <span>
-                    {t.remember.addNoteLearned}
-                    {noteSourceId ? ` (${noteSourceId.slice(0, 8)})` : ""}
-                  </span>
+                  <span>{t.remember.addNoteLearned}</span>
                 </span>
               )}
             </div>
@@ -312,9 +309,11 @@ export function RememberView({ lang, onForgotten }: RememberViewProps) {
             ) : (
               data.memories.map((mem) => {
                 const timestamp = mem.said_at || mem.learned_at;
-                const isMasteredNote = mem.text
-                  .toLowerCase()
-                  .includes("mastered");
+                const parsed = parseMemoryEntry(mem.text, lang);
+                const displayDate =
+                  parsed.dateLabel || (timestamp ? formatIstDateTime(timestamp) : "");
+                const badgeLabel = parsed.topic || t.remember.noteLabel;
+                const isMasteredNote = parsed.status === "mastered" || parsed.kind === "mastered";
                 return (
                   <div
                     key={mem.id}
@@ -325,12 +324,12 @@ export function RememberView({ lang, onForgotten }: RememberViewProps) {
                     }`}
                   >
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <span className="px-2.5 py-0.5 rounded-full bg-[#F1F5F4] dark:bg-[#162026] text-xs font-semibold text-[#334155] dark:text-[#CBD5E1] tabular-nums">
-                        #{mem.id}
-                        {timestamp ? ` · ${formatIstDateTime(timestamp)}` : ""}
+                      <span className="px-2.5 py-0.5 rounded-full bg-[#F1F5F4] dark:bg-[#162026] text-xs font-semibold text-[#334155] dark:text-[#CBD5E1]">
+                        {badgeLabel}
+                        {displayDate ? ` · ${displayDate}` : ""}
                       </span>
-                      {isMasteredNote && (
-                        <StatusChip status="mastered" lang={lang} />
+                      {parsed.status && (
+                        <StatusChip status={parsed.status} lang={lang} />
                       )}
                     </div>
 
@@ -365,14 +364,42 @@ export function RememberView({ lang, onForgotten }: RememberViewProps) {
                       </div>
                     ) : (
                       <>
-                        <p className="text-base text-[#0F172A] dark:text-[#F1F5F9] leading-relaxed">
-                          {cleanMemoryText(mem.text)}
+                        <p className="text-base font-medium text-[#0F172A] dark:text-[#F1F5F9] leading-relaxed">
+                          {parsed.text}
                         </p>
+                        {(parsed.question || parsed.answer || parsed.reasoning) && (
+                          <div className="rounded-[12px] bg-[#F7FAF8] dark:bg-[#162026] border border-[#CBD5E1]/70 dark:border-[#2D3D47] px-3.5 py-2.5 space-y-1 text-sm text-[#334155] dark:text-[#CBD5E1]">
+                            {parsed.question && (
+                              <p>
+                                <span className="font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
+                                  {t.remember.questionLabel}:
+                                </span>{" "}
+                                {parsed.question}
+                              </p>
+                            )}
+                            {parsed.answer && (
+                              <p>
+                                <span className="font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
+                                  {t.remember.yourAnswerLabel}:
+                                </span>{" "}
+                                {parsed.answer}
+                              </p>
+                            )}
+                            {parsed.reasoning && (
+                              <p>
+                                <span className="font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
+                                  {t.remember.yourReasonLabel}:
+                                </span>{" "}
+                                {parsed.reasoning}
+                              </p>
+                            )}
+                          </div>
+                        )}
                         <button
                           type="button"
                           onClick={() => {
                             setEditingId(mem.id);
-                            setEditText(mem.text);
+                            setEditText(parsed.text);
                           }}
                           className="min-h-[44px] px-4 py-2 rounded-full border border-[#CBD5E1] dark:border-[#2D3D47] hover:bg-[#F1F5F4] dark:hover:bg-[#162026] text-sm font-semibold text-[#0F172A] dark:text-[#F1F5F9] inline-flex items-center gap-1.5 transition-colors"
                         >

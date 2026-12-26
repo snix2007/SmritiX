@@ -3,6 +3,23 @@ import type { NextFunction, Request, Response } from "express";
 
 export type UserRole = "student" | "teacher";
 
+export interface ExamTrackDef {
+  code: string;
+  labelEn: string;
+  labelBn: string;
+  isShared: boolean;
+}
+
+export const EXAM_TRACKS: ExamTrackDef[] = [
+  { code: "BASE", labelEn: "Shared Foundation", labelBn: "যৌথ ভিত্তি", isShared: true },
+  { code: "MADHYAMIK", labelEn: "Madhyamik", labelBn: "মাধ্যমিক", isShared: false },
+  { code: "HS", labelEn: "HS (12th)", labelBn: "উচ্চমাধ্যমিক (দ্বাদশ)", isShared: false },
+  { code: "JEE", labelEn: "JEE", labelBn: "JEE", isShared: false },
+  { code: "NEET", labelEn: "NEET", labelBn: "NEET", isShared: false },
+  { code: "WBJEE", labelEn: "WBJEE", labelBn: "WBJEE", isShared: false },
+  { code: "PLACEMENT", labelEn: "Placement", labelBn: "প্লেসমেন্ট", isShared: false },
+];
+
 export interface DemoAccount {
   id: string;
   studentCode?: string;
@@ -12,6 +29,7 @@ export interface DemoAccount {
   batchCode: string;
   batchName: string;
   examTrack: string;
+  authorizedTracks: string[];
 }
 
 export const DEFAULT_BATCH_CODE = "madhyamik_2027_a";
@@ -28,6 +46,7 @@ export const DEMO_ACCOUNTS: DemoAccount[] = [
     batchCode: DEFAULT_BATCH_CODE,
     batchName: DEFAULT_BATCH_NAME,
     examTrack: "Madhyamik",
+    authorizedTracks: ["MADHYAMIK"],
   },
   {
     id: "student_diya",
@@ -38,6 +57,7 @@ export const DEMO_ACCOUNTS: DemoAccount[] = [
     batchCode: DEFAULT_BATCH_CODE,
     batchName: DEFAULT_BATCH_NAME,
     examTrack: "Madhyamik",
+    authorizedTracks: ["MADHYAMIK"],
   },
   {
     id: "student_kabya",
@@ -48,6 +68,7 @@ export const DEMO_ACCOUNTS: DemoAccount[] = [
     batchCode: DEFAULT_BATCH_CODE,
     batchName: DEFAULT_BATCH_NAME,
     examTrack: "HS · WBJEE",
+    authorizedTracks: ["HS", "WBJEE"],
   },
   {
     id: "student_riya",
@@ -58,6 +79,7 @@ export const DEMO_ACCOUNTS: DemoAccount[] = [
     batchCode: DEFAULT_BATCH_CODE,
     batchName: DEFAULT_BATCH_NAME,
     examTrack: "Madhyamik",
+    authorizedTracks: ["MADHYAMIK"],
   },
   {
     id: "student_sourav",
@@ -68,6 +90,7 @@ export const DEMO_ACCOUNTS: DemoAccount[] = [
     batchCode: DEFAULT_BATCH_CODE,
     batchName: DEFAULT_BATCH_NAME,
     examTrack: "JEE",
+    authorizedTracks: ["JEE"],
   },
   {
     id: "student_anisha",
@@ -78,6 +101,7 @@ export const DEMO_ACCOUNTS: DemoAccount[] = [
     batchCode: DEFAULT_BATCH_CODE,
     batchName: DEFAULT_BATCH_NAME,
     examTrack: "NEET",
+    authorizedTracks: ["NEET"],
   },
   {
     id: "student_ritam",
@@ -88,6 +112,7 @@ export const DEMO_ACCOUNTS: DemoAccount[] = [
     batchCode: DEFAULT_BATCH_CODE,
     batchName: DEFAULT_BATCH_NAME,
     examTrack: "Madhyamik",
+    authorizedTracks: ["MADHYAMIK"],
   },
   {
     id: "student_tania",
@@ -98,6 +123,7 @@ export const DEMO_ACCOUNTS: DemoAccount[] = [
     batchCode: DEFAULT_BATCH_CODE,
     batchName: DEFAULT_BATCH_NAME,
     examTrack: "Madhyamik",
+    authorizedTracks: ["MADHYAMIK"],
   },
   {
     id: "student_neel",
@@ -108,6 +134,7 @@ export const DEMO_ACCOUNTS: DemoAccount[] = [
     batchCode: DEFAULT_BATCH_CODE,
     batchName: DEFAULT_BATCH_NAME,
     examTrack: "WBJEE",
+    authorizedTracks: ["WBJEE"],
   },
   {
     id: "student_megha",
@@ -118,6 +145,7 @@ export const DEMO_ACCOUNTS: DemoAccount[] = [
     batchCode: DEFAULT_BATCH_CODE,
     batchName: DEFAULT_BATCH_NAME,
     examTrack: "Placement",
+    authorizedTracks: ["PLACEMENT"],
   },
   {
     id: "teacher_ananya",
@@ -127,6 +155,47 @@ export const DEMO_ACCOUNTS: DemoAccount[] = [
     batchCode: DEFAULT_BATCH_CODE,
     batchName: DEFAULT_BATCH_NAME,
     examTrack: "Batch Lead",
+    authorizedTracks: ["MADHYAMIK"],
+  },
+  {
+    id: "teacher_hs",
+    name: "Debashish Bose (Demo Teacher)",
+    email: "hs.teacher@demo.smriti",
+    role: "teacher",
+    batchCode: DEFAULT_BATCH_CODE,
+    batchName: "HS (Class 12)",
+    examTrack: "HS (12th)",
+    authorizedTracks: ["HS"],
+  },
+  {
+    id: "teacher_jee",
+    name: "Arjun Mukherjee (Demo Teacher)",
+    email: "jee.teacher@demo.smriti",
+    role: "teacher",
+    batchCode: DEFAULT_BATCH_CODE,
+    batchName: "JEE Track",
+    examTrack: "JEE",
+    authorizedTracks: ["JEE"],
+  },
+  {
+    id: "teacher_neet",
+    name: "Dr. Nandini Roy (Demo Teacher)",
+    email: "neet.teacher@demo.smriti",
+    role: "teacher",
+    batchCode: DEFAULT_BATCH_CODE,
+    batchName: "NEET Track",
+    examTrack: "NEET",
+    authorizedTracks: ["NEET"],
+  },
+  {
+    id: "teacher_wbjee",
+    name: "Sayan Banerjee (Demo Teacher)",
+    email: "wbjee.teacher@demo.smriti",
+    role: "teacher",
+    batchCode: DEFAULT_BATCH_CODE,
+    batchName: "WBJEE Track",
+    examTrack: "WBJEE",
+    authorizedTracks: ["WBJEE"],
   },
 ];
 
@@ -169,13 +238,47 @@ export function getStudentNameByCode(studentCode: string): string {
   return match ? match.name : studentCode;
 }
 
-export function createSessionCookieToken(account: DemoAccount): string {
+export const CURATED_DEMO_TEACHER_IDS = ["teacher_ananya", "teacher_jee"] as const;
+export const CURATED_DEMO_STUDENT_IDS = [
+  "student_aarav",
+  "student_kabya",
+  "student_sourav",
+  "student_anisha",
+] as const;
+
+export const CURATED_DEMO_ACCOUNT_IDS: ReadonlySet<string> = new Set([
+  ...CURATED_DEMO_TEACHER_IDS,
+  ...CURATED_DEMO_STUDENT_IDS,
+]);
+
+type AccountResolver = (id: string) => Promise<DemoAccount | null>;
+let externalAccountResolver: AccountResolver | null = null;
+
+export function setAccountResolver(resolver: AccountResolver): void {
+  externalAccountResolver = resolver;
+}
+
+export function hashPassword(password: string): string {
+  const salt = crypto.randomBytes(16).toString("hex");
+  const derived = crypto.scryptSync(password, salt, 64).toString("hex");
+  return `scrypt$${salt}$${derived}`;
+}
+
+export const SECURITY_QUESTION_IDS: ReadonlySet<string> = new Set([
+  "first_school",
+  "favorite_teacher",
+  "childhood_city",
+  "favorite_subject",
+]);
+
+export function createPasswordResetToken(accountId: string, email: string): string {
   const secret = resolveSessionSecret();
   const payload = Buffer.from(
     JSON.stringify({
-      sub: account.id,
-      role: account.role,
-      exp: Date.now() + 14 * 24 * 60 * 60 * 1000,
+      sub: accountId,
+      email: email.trim().toLowerCase(),
+      purpose: "password_reset",
+      exp: Date.now() + 10 * 60 * 1000,
     }),
     "utf8",
   ).toString("base64url");
@@ -188,7 +291,9 @@ export function createSessionCookieToken(account: DemoAccount): string {
   return `${payload}.${sig}`;
 }
 
-export function verifySessionToken(token: string): DemoAccount | null {
+export function verifyPasswordResetToken(
+  token: string,
+): { accountId: string; email: string } | null {
   const parts = token.split(".");
   if (parts.length !== 2) {
     return null;
@@ -213,16 +318,116 @@ export function verifySessionToken(token: string): DemoAccount | null {
   try {
     const decoded = JSON.parse(
       Buffer.from(payload, "base64url").toString("utf8"),
-    ) as { sub?: string; exp?: number };
+    ) as { sub?: string; email?: string; purpose?: string; exp?: number };
 
-    if (!decoded.sub || !decoded.exp || decoded.exp < Date.now()) {
+    if (
+      decoded.purpose !== "password_reset" ||
+      !decoded.sub ||
+      !decoded.email ||
+      !decoded.exp ||
+      decoded.exp < Date.now()
+    ) {
       return null;
     }
 
-    return getAccountById(decoded.sub);
+    return {
+      accountId: decoded.sub,
+      email: decoded.email.trim().toLowerCase(),
+    };
   } catch {
     return null;
   }
+}
+
+export function verifyPassword(password: string, storedHash: string | null | undefined): boolean {
+  if (!storedHash || typeof storedHash !== "string") {
+    return false;
+  }
+  const parts = storedHash.split("$");
+  if (parts.length !== 3 || parts[0] !== "scrypt") {
+    return false;
+  }
+  const [, salt, expectedHex] = parts;
+  if (!salt || !expectedHex) {
+    return false;
+  }
+  try {
+    const derived = crypto.scryptSync(password, salt, 64);
+    const expected = Buffer.from(expectedHex, "hex");
+    if (derived.length !== expected.length) {
+      return false;
+    }
+    return crypto.timingSafeEqual(derived, expected);
+  } catch {
+    return false;
+  }
+}
+
+export function createSessionCookieToken(
+  account: DemoAccount,
+  expiresInMs = 14 * 24 * 60 * 60 * 1000,
+): string {
+  const secret = resolveSessionSecret();
+  const payload = Buffer.from(
+    JSON.stringify({
+      sub: account.id,
+      role: account.role,
+      exp: Date.now() + expiresInMs,
+    }),
+    "utf8",
+  ).toString("base64url");
+
+  const sig = crypto
+    .createHmac("sha256", secret)
+    .update(payload)
+    .digest("base64url");
+
+  return `${payload}.${sig}`;
+}
+
+export function verifySessionTokenSubject(token: string): string | null {
+  const parts = token.split(".");
+  if (parts.length !== 2) {
+    return null;
+  }
+  const [payload, sig] = parts;
+  if (!payload || !sig) {
+    return null;
+  }
+
+  const secret = resolveSessionSecret();
+  const expectedSig = crypto
+    .createHmac("sha256", secret)
+    .update(payload)
+    .digest("base64url");
+
+  const sigBuf = Buffer.from(sig);
+  const expBuf = Buffer.from(expectedSig);
+  if (sigBuf.length !== expBuf.length || !crypto.timingSafeEqual(sigBuf, expBuf)) {
+    return null;
+  }
+
+  try {
+    const decoded = JSON.parse(
+      Buffer.from(payload, "base64url").toString("utf8"),
+    ) as { sub?: string; exp?: number; purpose?: string };
+
+    if (decoded.purpose || !decoded.sub || !decoded.exp || decoded.exp < Date.now()) {
+      return null;
+    }
+
+    return decoded.sub;
+  } catch {
+    return null;
+  }
+}
+
+export function verifySessionToken(token: string): DemoAccount | null {
+  const sub = verifySessionTokenSubject(token);
+  if (!sub) {
+    return null;
+  }
+  return getAccountById(sub);
 }
 
 export function parseCookieHeader(
@@ -319,16 +524,48 @@ export function verifyOriginHost(
   next();
 }
 
-export function requireAuth(
+function extractRawSessionToken(req: Request): string | null {
+  const cookies = parseCookieHeader(req.headers.cookie);
+  const cookieToken = cookies[SESSION_COOKIE_NAME];
+  if (cookieToken) {
+    return cookieToken;
+  }
+
+  if (isBearerAllowed()) {
+    const authHeader = req.headers.authorization;
+    if (authHeader && authHeader.startsWith("Bearer ")) {
+      return authHeader.slice("Bearer ".length).trim();
+    }
+  }
+
+  return null;
+}
+
+export async function requireAuth(
   req: AuthedRequest,
   res: Response,
   next: NextFunction,
-): void {
-  const user = extractSessionUser(req);
-  if (!user) {
-    res.status(401).json({ error: "Please sign in with a demo account first." });
+): Promise<void> {
+  const token = extractRawSessionToken(req);
+  const sub = token ? verifySessionTokenSubject(token) : null;
+  if (!sub) {
+    res.status(401).json({ error: "Please sign in first." });
     return;
   }
+
+  let user: DemoAccount | null = getAccountById(sub);
+  if (!user && externalAccountResolver) {
+    try {
+      user = await externalAccountResolver(sub);
+    } catch {
+      user = null;
+    }
+  }
+  if (!user) {
+    res.status(401).json({ error: "Your session is no longer valid. Please sign in again." });
+    return;
+  }
+
   req.user = user;
   next();
 }

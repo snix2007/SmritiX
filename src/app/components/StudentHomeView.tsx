@@ -5,8 +5,10 @@ import {
   type DemoAccountSummary,
   type StudentOverviewDto,
 } from "../api";
+import { formatMemorySummaryLines } from "../formatMemory";
 import { UI_TEXT, type Lang } from "../i18n";
 import { StatusChip, getSubjectAccent } from "./StatusChip";
+import { useLiveSync } from "../hooks/useLiveSync";
 
 interface StudentHomeViewProps {
   user: DemoAccountSummary;
@@ -91,6 +93,15 @@ export function StudentHomeView({
     void load();
   }, [user.id, lang]);
 
+  useLiveSync(["topics", "questions", "question_banks"], () => {
+    api
+      .getStudentOverview(lang)
+      .then((data) => setOverview(data))
+      .catch(() => {
+        // Keep current view on background refresh error
+      });
+  });
+
   if (loading) {
     return (
       <div className="space-y-6">
@@ -159,7 +170,7 @@ export function StudentHomeView({
       </div>
 
       {/* Continue where you left off */}
-      <div className="bg-gradient-to-br from-[#FFFFFF] via-[#F7FAF8] to-[#ECFDF5] dark:from-[#11191E] dark:via-[#11191E] dark:to-[#063729]/50 border border-[#A7F3D0] dark:border-[#065F46] rounded-[20px] p-6 sm:p-7 shadow-sm space-y-4">
+      <div className="bg-gradient-to-br from-[#FFFFFF] via-[#F7FAF8] to-[#ECFDF5] dark:from-[#11191E] dark:via-[#11191E] dark:to-[#063729]/50 border border-[#A7F3D0] dark:border-[#065F46] rounded-[20px] p-4 sm:p-7 shadow-sm space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-5">
           <div className="space-y-2.5 max-w-2xl">
             <div className="flex flex-wrap items-center gap-2">
@@ -201,18 +212,29 @@ export function StudentHomeView({
           <button
             type="button"
             onClick={() => onStartPractice(nextTopic)}
-            className="min-h-[48px] px-7 py-3 rounded-full bg-gradient-to-r from-[#0F766E] to-[#047857] hover:from-[#005C55] hover:to-[#047857] shadow-sm text-white font-semibold text-base inline-flex items-center justify-center gap-2 hover:-translate-y-0.5 transition-all duration-150 active:scale-[0.98] whitespace-nowrap shrink-0"
+            className="w-full sm:w-auto min-h-[48px] px-7 py-3 rounded-full bg-gradient-to-r from-[#0F766E] to-[#047857] hover:from-[#005C55] hover:to-[#047857] shadow-sm text-white font-semibold text-base inline-flex items-center justify-center gap-2 hover:-translate-y-0.5 transition-all duration-150 active:scale-[0.98] whitespace-nowrap shrink-0"
           >
             <span>{t.home.startPractice}</span>
             <ArrowRight className="w-4 h-4" />
           </button>
         </div>
 
-        {showWhy && overview?.hasMemory && (
-          <div className="p-4 rounded-[14px] bg-[#FFFFFF] dark:bg-[#162026] border border-[#CBD5E1] dark:border-[#2D3D47] text-sm text-[#334155] dark:text-[#CBD5E1] whitespace-pre-wrap leading-relaxed animate-fade-up">
-            {overview.briefing}
-          </div>
-        )}
+        {showWhy && overview?.hasMemory && (() => {
+          const lines = formatMemorySummaryLines(overview.briefing, lang);
+          return (
+            <div className="p-4 rounded-[14px] bg-[#FFFFFF] dark:bg-[#162026] border border-[#CBD5E1] dark:border-[#2D3D47] text-sm text-[#334155] dark:text-[#CBD5E1] leading-relaxed animate-fade-up">
+              {lines.length > 0 ? (
+                <ul className="space-y-1.5 list-disc pl-5">
+                  {lines.slice(0, 5).map((line, idx) => (
+                    <li key={`${idx}_${line.slice(0, 24)}`}>{line}</li>
+                  ))}
+                </ul>
+              ) : (
+                <p>{t.remember.emptySummary}</p>
+              )}
+            </div>
+          );
+        })()}
       </div>
 
       {/* Topic mastery rings with top subject accent strips */}

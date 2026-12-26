@@ -29,6 +29,7 @@ import {
   type PracticeStartDto,
   type PracticeSubmitDto,
 } from "../api";
+import { formatMemorySummaryLines } from "../formatMemory";
 import { UI_TEXT, type Lang } from "../i18n";
 import { StatusChip, getSubjectAccent } from "./StatusChip";
 
@@ -259,7 +260,7 @@ export function PracticeView({
         <div
           role="tablist"
           aria-label={t.practice.topicLabel}
-          className="inline-flex flex-wrap items-center gap-1 p-1.5 bg-[#FFFFFF] dark:bg-[#11191E] border border-[#CBD5E1] dark:border-[#2D3D47] rounded-full shadow-xs mt-4"
+          className="flex sm:inline-flex flex-wrap items-center gap-1 p-1.5 bg-[#FFFFFF] dark:bg-[#11191E] border border-[#CBD5E1] dark:border-[#2D3D47] rounded-[20px] sm:rounded-full shadow-xs mt-4 w-full sm:w-auto"
         >
           {TOPICS_CATALOG.map((item) => {
             const active = topic === item.topicEn;
@@ -272,7 +273,7 @@ export function PracticeView({
                 disabled={submitting}
                 aria-selected={active}
                 onClick={() => handleTopicChange(item.topicEn)}
-                className={`min-h-[44px] px-4 py-1.5 text-sm font-semibold rounded-full inline-flex items-center gap-2 transition-all duration-150 whitespace-nowrap ${
+                className={`min-h-[40px] sm:min-h-[44px] px-3 sm:px-4 py-1.5 text-xs sm:text-sm font-semibold rounded-full inline-flex items-center gap-1.5 sm:gap-2 transition-all duration-150 whitespace-nowrap ${
                   active
                     ? "bg-gradient-to-r from-[#0F766E] to-[#047857] text-white shadow-sm"
                     : "text-[#334155] dark:text-[#CBD5E1] hover:bg-[#F1F5F4] dark:hover:bg-[#162026]"
@@ -394,19 +395,42 @@ export function PracticeView({
               </button>
             </div>
 
-            {showBriefing && (
-              <div className="mt-3 p-4 rounded-[14px] bg-[#FFFFFF] dark:bg-[#11191E] border border-[#CBD5E1] dark:border-[#2D3D47] text-sm text-[#334155] dark:text-[#CBD5E1] space-y-2 animate-fade-up">
-                <p className="whitespace-pre-wrap leading-relaxed">
-                  {session.briefingUsed}
-                </p>
-                {session.syllabusExcerpt && (
-                  <p className="text-xs text-[#334155] dark:text-[#CBD5E1] pt-1 border-t border-[#CBD5E1]/60 dark:border-[#2D3D47]">
-                    <span className="font-bold">{t.practice.syllabusLabel}:</span>{" "}
-                    {session.syllabusExcerpt}
-                  </p>
-                )}
-              </div>
-            )}
+            {showBriefing && (() => {
+              const target = session.targetedMisconception;
+              const leadPrefix = target
+                ? target.status === "mastered"
+                  ? t.practice.whyMasteredPrefix
+                  : target.status === "improving"
+                    ? t.practice.whyImprovingPrefix
+                    : t.practice.whyTargetPrefix
+                : null;
+              const briefingLines = formatMemorySummaryLines(session.briefingUsed, lang);
+              return (
+                <div className="mt-3 p-4 rounded-[14px] bg-[#FFFFFF] dark:bg-[#11191E] border border-[#CBD5E1] dark:border-[#2D3D47] text-sm text-[#334155] dark:text-[#CBD5E1] space-y-2.5 animate-fade-up">
+                  {target ? (
+                    <p className="leading-relaxed text-[#0F172A] dark:text-[#F1F5F9]">
+                      <span className="font-semibold">{leadPrefix}</span>{" "}
+                      {target.misconceptionLabel}
+                    </p>
+                  ) : briefingLines.length === 0 ? (
+                    <p className="leading-relaxed">{t.practice.whyBaselineHint}</p>
+                  ) : null}
+                  {briefingLines.length > 0 && (
+                    <ul className="space-y-1.5 list-disc pl-5 leading-relaxed">
+                      {briefingLines.slice(0, 5).map((line, idx) => (
+                        <li key={`${idx}_${line.slice(0, 24)}`}>{line}</li>
+                      ))}
+                    </ul>
+                  )}
+                  {session.syllabusExcerpt && (
+                    <p className="text-xs text-[#334155] dark:text-[#CBD5E1] pt-1.5 border-t border-[#CBD5E1]/60 dark:border-[#2D3D47]">
+                      <span className="font-bold">{t.practice.syllabusLabel}:</span>{" "}
+                      {session.syllabusExcerpt}
+                    </p>
+                  )}
+                </div>
+              );
+            })()}
           </div>
 
           {/* Single Question Card */}
@@ -424,7 +448,7 @@ export function PracticeView({
               />
             </div>
 
-            <div className="p-6 sm:p-8 space-y-6">
+            <div className="p-4 sm:p-8 space-y-5 sm:space-y-6">
               <div>
                 <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
                   <div className="flex flex-wrap items-center gap-2">
@@ -563,7 +587,7 @@ export function PracticeView({
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="min-h-[48px] px-7 py-3 rounded-full bg-gradient-to-r from-[#0F766E] to-[#047857] hover:from-[#005C55] hover:to-[#047857] disabled:opacity-60 shadow-sm text-white font-semibold text-base inline-flex items-center gap-2 hover:-translate-y-0.5 transition-all duration-150 active:scale-[0.98] whitespace-nowrap"
+                  className="w-full sm:w-auto min-h-[48px] px-7 py-3 rounded-full bg-gradient-to-r from-[#0F766E] to-[#047857] hover:from-[#005C55] hover:to-[#047857] disabled:opacity-60 shadow-sm text-white font-semibold text-base inline-flex items-center justify-center gap-2 hover:-translate-y-0.5 transition-all duration-150 active:scale-[0.98] whitespace-nowrap"
                 >
                   {submitting && <Loader2 className="w-4 h-4 animate-spin" />}
                   <span>
@@ -707,7 +731,7 @@ export function PracticeView({
                   <button
                     type="button"
                     onClick={() => void loadQuestion(topic, currentExcluded)}
-                    className="min-h-[48px] px-7 py-3 rounded-full bg-gradient-to-r from-[#0F766E] to-[#047857] hover:from-[#005C55] hover:to-[#047857] shadow-sm text-white font-semibold text-base inline-flex items-center gap-2 hover:-translate-y-0.5 transition-all duration-150 active:scale-[0.98] whitespace-nowrap"
+                    className="w-full sm:w-auto min-h-[48px] px-7 py-3 rounded-full bg-gradient-to-r from-[#0F766E] to-[#047857] hover:from-[#005C55] hover:to-[#047857] shadow-sm text-white font-semibold text-base inline-flex items-center justify-center gap-2 hover:-translate-y-0.5 transition-all duration-150 active:scale-[0.98] whitespace-nowrap"
                   >
                     <span>{t.practice.nextQuestion}</span>
                     <ArrowRight className="w-4 h-4" />

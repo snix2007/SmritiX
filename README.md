@@ -53,6 +53,7 @@ Students preparing for Madhyamik, HS, WBJEE, JEE, and NEET repeat the same conce
 - **Deterministic Diagnosis & Real `correct()` Mastery**: Wrong answers are classified against a closed per-topic misconception whitelist (falling back to `unclassified` instead of inventing labels). Answering 2 **different** question IDs correctly advances a misconception from `open` → `improving` → `mastered`, waits for ingestion via `sources.wait()`, locates the prior open memory by `{ misconception_id, kind: "misconception_attempt" }` labels, and marks it superseded with `memories.correct("Mastered on <date> after 2 correct answers on different questions: ...")`.
 - **Transparent Memory & Erasure**: Includes a **Mastery Map**, **"Why am I seeing this?"**, **"What do you remember?"** (`context()` + paginated `memories.list()`), inline **"This is wrong"** memory correction, and confirmed **"Forget me"** erasure.
 - **Teacher Batch Dashboard**: Because each student's mistakes are tracked in the shared batch space, the teacher can instantly see the most common misconceptions across the class, along with which students are struggling, improving, or have mastered them—without exposing their private reasoning. One click generates tomorrow's class plan using batch memory and the uploaded syllabus, supports syllabus upload (`memories.addFile()`), switches seamlessly between English and Bengali, and protects `/demo` seed/reset tools behind Teacher role + `DEMO_MODE` + confirmation dialog.
+- **Built-in AI Insights Helper (Students & Teachers)**: Already integrated end-to-end as a read-only, full-screen-capable assistant powered by live app data. For **students**, it delivers personal insights, compact structured weak-spot breakdowns (subtopic, what went wrong, what to do, and topic-matched next step), academic/exam-prep Q&A, an academic-only guard, and strictly anonymized class weak-topic summaries with zero peer names. For **teachers**, it provides full assigned-department visibility across overall totals, ranked top performers, students needing help, inactive students, individual student stats, misconception clusters, question banks, and syllabus notes.
 
 ---
 
@@ -106,12 +107,13 @@ Source diagram: [`docs/architecture.svg`](./docs/architecture.svg).
 │   ├── memory/
 │   │   └── memory.ts          # Sole Geniffy gateway module (spaces, briefing, correct, forget)
 │   ├── server/
+│   │   ├── assistant.ts       # Read-only AI insights helper (student & teacher roles, fast fallback)
 │   │   ├── roster.ts          # Demo accounts, signed HttpOnly cookie sessions, env guards
 │   │   └── tutor.ts           # Gemini Interactions API, shuffling, diagnosis, class planner
 │   └── app/                   # Bilingual React + Tailwind UI
 │       ├── i18n.ts            # English & Bengali strings
 │       ├── api.ts             # Typed API client
-│       └── components/        # SignIn, Home, Practice, Mastery, Remember, Teacher, Demo, Verify
+│       └── components/        # SignIn, Home, Practice, Mastery, Remember, Teacher, AssistantPanel, Demo, Verify
 ├── scripts/
 │   ├── start-prod.ts          # Cross-platform production runner
 │   ├── seed.ts                # Demo batch seeder
